@@ -94,7 +94,6 @@ function TopBar() {
           ))}
         </div>
         <div className="flex items-center gap-1">
-          <Link href="/?ask=fenn" className="sx-ghost nav-link hidden !py-2 !text-[16px] sm:inline-flex" data-testid="link-nav-study">Ask Fenn</Link>
           <a href="#join" onClick={() => setOpen(false)} className="sx-btn !px-3 !py-2.5 text-[15px] sm:!px-5" data-testid="button-nav-join">Join the waitlist</a>
           <button ref={toggleRef} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(!open)} className="grid h-11 w-11 place-items-center rounded-xl text-ink md:hidden">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={open ? "M6 6l12 12M18 6L6 18" : "M4 6h16M4 12h16M4 18h16"} /></svg>
