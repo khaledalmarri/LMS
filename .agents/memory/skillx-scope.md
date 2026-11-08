@@ -26,6 +26,12 @@ Use Supabase's PostgreSQL connection for the existing waitlist/admin/referral qu
 
 **How to apply:** Require a verified snapshot and final reconciliation before cutover, retaining the source for recovery. Prepared study content must remain visibly distinct from real AI output when external services are unavailable.
 
+When migrating, reconcile both the explicitly configured migration source and the previous Preview database; do not assume they contain identical visits.
+
+**Why:** The sources held different visit records. Copying only one would have omitted existing attribution data.
+
+**How to apply:** Pause Preview writes for its final reconciliation, preserve destination-only records, and abort on conflicting records rather than overwriting them. A Preview switch does not switch the published app.
+
 The ENT899 midterm permits a small interactive sample-plan demo and a first SQL exercise in the SkillX Remix for a full-time worker becoming a Data Analyst. Keep both separate from the waitlist and tracking, entirely browser-only, using templates with no login, email collection, database writes, or AI API calls.
 
 **Why:** The user explicitly requested this bounded end-to-end demonstration, not a working learning platform.
