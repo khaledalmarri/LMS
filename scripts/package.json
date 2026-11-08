@@ -1,0 +1,17 @@
+{
+  "name": "@workspace/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "migrate:supabase": "node ./src/migrate-supabase.mjs",
+    "verify:supabase-privacy": "node ./src/verify-supabase-privacy.mjs",
+    "hello": "tsx ./src/hello.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "pg": "^8.23.1",
+    "tsx": "catalog:"
+  }
+}

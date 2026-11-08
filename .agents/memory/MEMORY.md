@@ -1,0 +1,5 @@
+- [SkillX scope](skillx-scope.md) — guest PDF study now permitted; inclusive audience, privacy and migration safeguards; preserve Fenn and existing tools.
+- [Fenn performance](fenn-performance.md) — avoid CPU video pixel compositing; native alpha video or GPU fallback keeps mobile work lower.
+- [Performance measurement](performance-measurement.md) — compare fresh compressed local builds; keep registration state intact when deferring startup work.
+- [Page routing](page-routing.md) — unknown pages need real HTTP 404s, not a successful catch-all SPA rewrite.
+- [Channel attribution](channel-attribution.md) — first-visit channel, anonymous browser identity, no admin visits or invented historical conversion rates.

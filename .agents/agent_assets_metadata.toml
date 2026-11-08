@@ -1,0 +1,44 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "lecIaOjdeTmtxC8LG3-BU"
+uri = "file://reports/skillx-quality-audit.html"
+type = "html"
+title = "SkillX pre-launch quality audit"
+description = "Full 11-part checklist, fixes, test results, Lighthouse scores, content changes, admin instructions and remaining launch checks."
+logical_id = "871cce37-f463-4c52-9303-c4bf2e937a28"
+content_hash = "sha256:758bf3b2a482acd266820543d8b94dcb3f36ab2f5debfcb57dc086e68af9d953"
+size = 11881
+mtime_ms = 1793979467154
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:b31c94ff-cc90-4f7d-a434-dfdbd1aca8ed/871cce37-f463-4c52-9303-c4bf2e937a28/18f3663c-d921-44b3-957f-b955ee4776f8"
+storage_version_token = "1793979478714739"
+content_type = "text/html"
+
+[[outputs]]
+id = "5CszfybklxFdnePl2pNNE"
+uri = "file://generated-artifacts/fenn-edge-comparison.jpg"
+type = "image"
+title = "Fenn cut-out comparison"
+description = "Before and after for all ten poses on light and dark backgrounds. Each row shows the original cut-out followed by the refined version; page lighting and ground shadows are checked separately."
+logical_id = "e6b2d052-1b86-4d45-b949-77955417e2a9"
+content_hash = "sha256:c8f5310a341f16e5cd5debf40a25485928d1465a791b7e2d5cae184038904077"
+size = 532999
+mtime_ms = 1793980083403
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:b31c94ff-cc90-4f7d-a434-dfdbd1aca8ed/e6b2d052-1b86-4d45-b949-77955417e2a9/be3d98ea-c87d-41aa-aad3-3505f819c07e"
+storage_version_token = "1793981760569369"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "WQ0r6S5PHwsXg7hgZMZe4"
+uri = "file://docs/pdf-study-setup.md"
+type = "text"
+title = "SkillX setup and verification guide"
+description = "Exact Supabase, OpenAI and Vercel steps, environment variables, migration safeguards and verified versus pending checks."
+logical_id = "15f416ef-15a1-4749-a3ac-e350d63cd22e"
+content_hash = "sha256:d9679c896265b66b55ae1a666aaf8f8c1555cbc4c437fb9d65a23423f0de24c6"
+size = 11486
+mtime_ms = 1794070080762
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:68133c27-70dd-4b80-becd-9353bcfad25e/15f416ef-15a1-4749-a3ac-e350d63cd22e/ee3c191f-3681-415c-ac3c-031ef05da671"
+storage_version_token = "1794070100971344"
+content_type = "text/markdown"

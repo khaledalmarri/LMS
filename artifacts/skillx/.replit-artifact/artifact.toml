@@ -1,0 +1,23 @@
+kind = "web"
+previewPath = "/"
+title = "SkillX"
+description = "SkillX career learning landing page and waitlist, with Fenn the fennec fox, an illustrative roadmap, and a private sign-up administration page."
+version = "1.0.0"
+id = "artifacts/skillx"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25742
+
+[services.development]
+run = "pnpm --filter @workspace/skillx run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/skillx", "run", "build" ]
+run = ["pnpm", "--filter", "@workspace/skillx", "run", "serve"]
+
+[services.env]
+PORT = "25742"
+BASE_PATH = "/"
