@@ -2,8 +2,9 @@
 
 ## Current state
 
-The source project supports `/study` and a real `POST /api/study` route shared by
-Replit's Express server and Vercel's Node function. It is not a static-only export.
+The standalone `/study` screen has been retired and now opens Ask Fenn on the
+homepage. Ask Fenn handles PDF and PowerPoint study inside the browser. The
+server-side `POST /api/study` route remains documented here for compatibility.
 No production deployment or database switch was performed.
 
 Credentials were not provided. Therefore live OpenAI generation, Supabase migration,
@@ -112,7 +113,7 @@ It must point to the same Supabase project as `SUPABASE_URL`.
 5. Create a Preview deployment from a non-production branch. Do not change the
    existing domain, DNS, or promote the deployment yet. The integration also needs
    a workspace manager to configure Vercel access before Agent can inspect it.
-6. Open the actual generated Preview URL. Test `/`, `/study`, `/admin`, and
+6. Open the actual generated Preview URL. Test `/`, the `/study` redirect, `/admin`, and
    `/api/healthz`. Check `/api/study` uses a server function, not an HTML SPA response.
 7. Upload the sample PDF, consent, and generate a **real** guide. Confirm exactly five
    four-option questions, accurate page evidence, wrong-answer feedback, and retry.
@@ -164,7 +165,7 @@ live OpenAI key, Supabase RLS, migration, or Vercel deployment.
 - Backend tests passed for consent/text limits, exact question/option counts,
   citation bounds, minimal event payloads and fail-closed limiting, with simulated
   provider/storage responses.
-- Production static server tests passed for `/study`, sample PDF and module-worker
+- Production static server tests passed for the `/study` redirect, module-worker
   MIME types, existing `/admin`, unknown-page 404s and video byte ranges.
 - Real browser desktop/mobile checks: homepage study link, two-page sample PDF
   extraction (932 characters), consent gate, expected unconfigured-AI message,

@@ -5,8 +5,8 @@ import NotFound from '@/pages/not-found';
 import Home from '@/pages/home';
 import { AssistantLauncher } from '@/components/assistant/launcher';
 const Admin = lazy(() => import('@/pages/admin'));
-const Study = lazy(() => import('@/pages/study'));
 import {
+  Redirect,
   Route,
   Switch,
   useLocation,
@@ -23,7 +23,7 @@ function Router() {
       <Suspense fallback={<p className="p-8" role="status">Loading…</p>}><Switch>
         <Route path="/" component={Home} />
         <Route path="/admin" component={Admin} />
-        <Route path="/study" component={Study} />
+        <Route path="/study"><Redirect to="/?ask=fenn" replace /></Route>
         <Route component={NotFound} />
       </Switch></Suspense>
     </RoutedErrorBoundary>

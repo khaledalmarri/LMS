@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useMemo, useRef, useState } from "react";
-import { useLocation } from "wouter";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useSearch } from "wouter";
 import { PiChatCircleDotsFill } from "react-icons/pi";
 import { asset } from "@/components/brand";
 import { ErrorBoundary, type ErrorFallbackProps } from "@/components/error-boundary";
@@ -13,6 +13,7 @@ const loadPanel = () => import("./panel");
 
 export function AssistantLauncher() {
   const [location] = useLocation();
+  const search = useSearch();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -23,6 +24,17 @@ export function AssistantLauncher() {
     setOpen(false);
     requestAnimationFrame(() => buttonRef.current?.focus());
   }, []);
+
+  useEffect(() => {
+    if (location.startsWith("/admin")) return;
+    const params = new URLSearchParams(search);
+    if (params.get("ask") !== "fenn") return;
+    setMounted(true);
+    setOpen(true);
+    params.delete("ask");
+    const query = params.toString();
+    window.history.replaceState(window.history.state, "", `${location}${query ? `?${query}` : ""}${window.location.hash}`);
+  }, [location, search]);
 
   if (location.startsWith("/admin")) return null;
 

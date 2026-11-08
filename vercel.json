@@ -10,9 +10,11 @@
       "maxDuration": 60
     }
   },
+  "redirects": [
+    { "source": "/study", "destination": "/?ask=fenn", "permanent": false },
+    { "source": "/study/", "destination": "/?ask=fenn", "permanent": false }
+  ],
   "rewrites": [
-    { "source": "/study", "destination": "/index.html" },
-    { "source": "/study/", "destination": "/index.html" },
     { "source": "/admin", "destination": "/index.html" },
     { "source": "/admin/", "destination": "/index.html" }
   ],
