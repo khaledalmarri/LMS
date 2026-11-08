@@ -85,6 +85,15 @@ export default defineConfig({
     outDir: path.resolve(import.meta.dirname, 'dist/public'),
     emptyOutDir: true,
   },
+  // The on-device assistant's model worker (WebLLM) is bundled as an ES module worker.
+  worker: {
+    format: 'es',
+  },
+  // Only the worker imports WebLLM, which the dev scanner cannot see; pre-bundle it so the
+  // first Start in development does not trigger a full page reload.
+  optimizeDeps: {
+    include: ['@mlc-ai/web-llm'],
+  },
   server: {
     port,
     strictPort: true,
