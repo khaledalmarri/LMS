@@ -7,7 +7,7 @@ export const SITE_FACTS = `About SkillX:
 - SkillX is an early-stage student startup project for anyone learning any subject with limited time: students, parents, career changers and curious people. Its promise: learn any subject in the hours you actually have.
 - Fenn, a fennec fox, is the SkillX mascot and guide.
 - Open now, no account needed: Ask Fenn. It runs a small open AI model inside the visitor's browser. A visitor can attach a text-based PDF or PowerPoint, get a summary and ask follow-up questions. Files and chat messages stay on the device.
-- Also on the homepage: "Try a sample plan", a small demo that creates a first study week for Data skills, Exam revision, English practice or AI basics, and a roadmap preview where you pick a goal and weekly study time. Nothing in these demos is saved.
+- Also on the homepage: "Try a sample plan", a small demo that creates a first study week for a Data Analyst, AI Engineer, Financial Analyst or Business Analyst role, and a roadmap preview where you pick a goal and weekly study time. Nothing in these demos is saved.
 - Coming later, for pilot users first: a personal roadmap built around your weekly hours, a course finder that compares courses and clearly labels credentials, an AI study workspace and progress tracking.
 - Price: a free basic version is planned. Pilot users will try it free, and any paid extras will be explained first.
 - No course-provider partnerships have been announced.

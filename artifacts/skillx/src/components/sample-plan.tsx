@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { PiBrainDuotone, PiChartBarDuotone, PiChatTextDuotone, PiExamDuotone, PiCheckCircleFill } from "react-icons/pi";
+import { PiBrainDuotone, PiBriefcaseDuotone, PiChartBarDuotone, PiCheckCircleFill, PiCurrencyDollarDuotone } from "react-icons/pi";
 
-type Goal = "data" | "exam" | "english" | "ai";
+type Goal = "data" | "ai" | "finance" | "business";
 type Level = "new" | "some" | "deeper";
 type Hours = 2 | 3 | 5;
 
@@ -14,8 +14,8 @@ const levels: { value: Level; label: string }[] = [
 
 const paths = {
   data: {
-    title: "Data skills",
-    description: "Learn spreadsheets, SQL and how to explain results.",
+    title: "Data Analyst",
+    description: "Use spreadsheets and SQL to find and explain insights.",
     icon: PiChartBarDuotone,
     tasks: {
       new: ["Learn rows, columns and simple formulas", "Sort and filter a small sales sheet", "Calculate total sales and explain one finding"],
@@ -29,46 +29,14 @@ const paths = {
     resource: "GCFGlobal spreadsheet lessons",
     url: "https://edu.gcfglobal.org/en/excel/",
   },
-  exam: {
-    title: "Exam revision",
-    description: "Turn a large subject into short, active revision sessions.",
-    icon: PiExamDuotone,
-    tasks: {
-      new: ["List the three most important topics", "Write five questions without looking at notes", "Answer them and mark what needs review"],
-      some: ["Group the syllabus into strong and weak topics", "Use active recall on the weakest topic", "Complete a timed five-question check"],
-      deeper: ["Create mixed questions across all topics", "Practice under a short time limit", "Review mistakes and write a final memory sheet"],
-    },
-    question: "Which method best checks what you truly remember?",
-    choices: ["Read the same page again", "Highlight every sentence", "Close the notes and answer questions"],
-    answer: 2,
-    feedback: "Answering without looking is active recall. It reveals what you know and what needs work.",
-    resource: "The Learning Scientists study strategies",
-    url: "https://www.learningscientists.org/downloadable-materials",
-  },
-  english: {
-    title: "English practice",
-    description: "Build useful reading, vocabulary and speaking habits.",
-    icon: PiChatTextDuotone,
-    tasks: {
-      new: ["Learn ten useful words in one topic", "Read a short text and find its main idea", "Speak for one minute using three new words"],
-      some: ["Read a short article and note key points", "Write five sentences with new vocabulary", "Record a two-minute spoken summary"],
-      deeper: ["Compare two short texts on one topic", "Write a structured summary", "Give a three-minute opinion and review clarity"],
-    },
-    question: "Choose the clearest sentence.",
-    choices: ["She study every evening.", "She studies every evening.", "She studying every evening."],
-    answer: 1,
-    feedback: "With she, he or it in the present simple, the verb usually ends in s.",
-    resource: "British Council LearnEnglish",
-    url: "https://learnenglish.britishcouncil.org/",
-  },
   ai: {
-    title: "AI basics",
-    description: "Understand core AI ideas through simple examples.",
+    title: "AI Engineer",
+    description: "Understand models, data and how AI systems are built.",
     icon: PiBrainDuotone,
     tasks: {
       new: ["Learn the difference between AI and machine learning", "Match classification and prediction to examples", "Explain one AI use in your own words"],
       some: ["Compare supervised and unsupervised learning", "Practice identifying common model tasks", "Check your understanding with five questions"],
-      deeper: ["Compare model training and inference", "Study one real AI system and its limits", "Write a short evaluation of its risks and benefits"],
+      deeper: ["Compare model training and inference", "Study one real AI system and its limits", "Evaluate its risks and benefits"],
     },
     question: "Grouping similar customers without known labels is called what?",
     choices: ["Classification", "Clustering", "Regression"],
@@ -76,6 +44,38 @@ const paths = {
     feedback: "Clustering finds natural groups when the correct labels are not already provided.",
     resource: "Google machine learning introduction",
     url: "https://developers.google.com/machine-learning/intro-to-ml",
+  },
+  finance: {
+    title: "Financial Analyst",
+    description: "Use financial statements and numbers to support decisions.",
+    icon: PiCurrencyDollarDuotone,
+    tasks: {
+      new: ["Learn income, expenses and profit", "Build a simple monthly budget", "Calculate savings and explain one improvement"],
+      some: ["Read a basic income statement", "Compare revenue, costs and profit margin", "Use the numbers to recommend one action"],
+      deeper: ["Compare cash flow and profit", "Review ratios across two periods", "Write a short financial decision note"],
+    },
+    question: "Revenue is AED 12,000 and expenses are AED 8,000. What is the profit?",
+    choices: ["AED 4,000", "AED 8,000", "AED 20,000"],
+    answer: 0,
+    feedback: "Profit is revenue minus expenses, so AED 12,000 − AED 8,000 = AED 4,000.",
+    resource: "Khan Academy financial literacy",
+    url: "https://www.khanacademy.org/college-careers-more/financial-literacy",
+  },
+  business: {
+    title: "Business Analyst",
+    description: "Study business needs, processes and practical solutions.",
+    icon: PiBriefcaseDuotone,
+    tasks: {
+      new: ["Learn stakeholders, needs and requirements", "Map the steps in one simple business process", "Write one clear requirement for an improvement"],
+      some: ["Compare the current and desired process", "Turn stakeholder needs into user stories", "Choose one measure of success"],
+      deeper: ["Analyze a process using evidence", "Compare solution options and trade-offs", "Present one recommendation with requirements"],
+    },
+    question: "What should a Business Analyst do first to understand a slow approval process?",
+    choices: ["Map the current steps and speak with stakeholders", "Choose software without research", "Remove every approval immediately"],
+    answer: 0,
+    feedback: "A Business Analyst first understands the current process and the people involved before suggesting a solution.",
+    resource: "OpenStax Principles of Management",
+    url: "https://openstax.org/details/books/principles-management",
   },
 } as const;
 
@@ -134,7 +134,7 @@ export function SamplePlan() {
 
         <form className="mt-8 space-y-8" onSubmit={(event) => { event.preventDefault(); setChoice(null); setChecked(false); setResult({ goal, level, hours }); }}>
           <fieldset>
-            <legend className="mb-4 font-display text-xl font-extrabold text-ink">1. What do you want to learn?</legend>
+            <legend className="mb-4 font-display text-xl font-extrabold text-ink">1. Which role do you want to explore?</legend>
             <div className="grid gap-3 sm:grid-cols-2">
               {(Object.entries(paths) as [Goal, typeof paths[Goal]][]).map(([value, path]) => {
                 const Icon = path.icon;
