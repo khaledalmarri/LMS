@@ -3,3 +3,4 @@
 - [Performance measurement](performance-measurement.md) — compare fresh compressed local builds; keep registration state intact when deferring startup work.
 - [Page routing](page-routing.md) — unknown pages need real HTTP 404s, not a successful catch-all SPA rewrite.
 - [Channel attribution](channel-attribution.md) — first-visit channel, anonymous browser identity, no admin visits or invented historical conversion rates.
+- [Ask Fenn assistant](assistant-scope.md) — on-device chatbot: local model only, files and messages never leave the browser.
