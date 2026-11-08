@@ -33,7 +33,7 @@ type EngineView =
   | { phase: "loading"; progress: LoadProgress }
   | { phase: "error"; error: EngineError };
 
-const STARTERS = ["What is SkillX?", "How does Study a PDF work?", "Is SkillX free?"];
+const STARTERS = ["What is SkillX?", "How can you help me study my notes?", "Is SkillX free?"];
 const FOLLOW_UPS = [
   { label: "Explain it simply", prompt: "Explain the main idea of the document simply, as if I am new to the topic." },
   { label: "Quiz me", prompt: "Quiz me with 3 short questions about the document. Put the answers at the very end." },

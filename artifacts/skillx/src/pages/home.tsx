@@ -31,19 +31,19 @@ const STEPS = [
   { icon: PiFlagDuotone, title: "Track your progress", body: "See what you've learned and what's next." },
 ];
 const FEATURES = [
-  { icon: PiBrainDuotone, title: "Study a PDF", body: "An explanation and a 5-question exam from your own notes.", tint: "#F8DFC9" },
+  { icon: PiBrainDuotone, title: "Ask Fenn", body: "Summarize PDFs or slides and ask follow-up questions on your device.", tint: "#F8DFC9" },
   { icon: PiPathDuotone, title: "Personal roadmap", body: "A plan built around your schedule.", tint: "#F6DDA8" },
   { icon: PiMagnifyingGlassDuotone, title: "Course finder", body: "Compare courses and credentials.", tint: "#EFD9B8" },
   { icon: PiChatCircleDotsDuotone, title: "AI study workspace", body: "Make your evening study time count.", tint: "#F8DFC9" },
 ];
 const PRIVACY = [
-  { icon: PiLockKeyDuotone, text: "Your PDF file stays on your device." },
-  { icon: PiTrashDuotone, text: "Start over to clear the lesson from this page. We do not save PDF contents in our database." },
-  { icon: PiFileTextDuotone, text: "AI answers point to the source page, so you can check." },
+  { icon: PiLockKeyDuotone, text: "Files attached to Ask Fenn stay on your device." },
+  { icon: PiTrashDuotone, text: "Close or refresh the page to clear your local conversation." },
+  { icon: PiFileTextDuotone, text: "Attach a PDF or PowerPoint and ask questions about your lesson." },
   { icon: PiShieldCheckDuotone, text: "We never call a course \"certified\" unless it is." },
 ];
 const FAQ = [
-  ["What is SkillX?", "An early-stage student startup for anyone learning any subject with limited time. The PDF study tool is open now; the full platform is coming to pilot users first."],
+  ["What is SkillX?", "An early-stage student startup for anyone learning any subject with limited time. Ask Fenn is open now; the full platform is coming to pilot users first."],
   ["Is it free?", "A free basic version is planned. Pilot users will try it free; we'll explain any paid extras first."],
   ["Which course providers?", "We plan to include recognised providers and label credentials clearly. No partnerships have been announced."],
   ["Is my data private?", "We use your waitlist details to contact you about SkillX early access. We do not sell your data."],
@@ -94,7 +94,7 @@ function TopBar() {
           ))}
         </div>
         <div className="flex items-center gap-1">
-          <Link href="/study" className="sx-ghost nav-link hidden !py-2 !text-[16px] sm:inline-flex" data-testid="link-nav-study">Study a PDF</Link>
+          <Link href="/?ask=fenn" className="sx-ghost nav-link hidden !py-2 !text-[16px] sm:inline-flex" data-testid="link-nav-study">Ask Fenn</Link>
           <a href="#join" onClick={() => setOpen(false)} className="sx-btn !px-3 !py-2.5 text-[15px] sm:!px-5" data-testid="button-nav-join">Join the waitlist</a>
           <button ref={toggleRef} aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="mobile-menu" onClick={() => setOpen(!open)} className="grid h-11 w-11 place-items-center rounded-xl text-ink md:hidden">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d={open ? "M6 6l12 12M18 6L6 18" : "M4 6h16M4 12h16M4 18h16"} /></svg>
@@ -102,7 +102,7 @@ function TopBar() {
         </div>
       </nav>
       {open && <nav id="mobile-menu" aria-label="Mobile" className="grid border-t border-sand/50 bg-cream px-5 pb-4 md:hidden">
-        <Link href="/study" className="sx-ghost min-h-11">Study a PDF</Link>
+        <Link href="/?ask=fenn" onClick={() => setOpen(false)} className="sx-ghost min-h-11">Ask Fenn</Link>
         {[["How it works", "#how"], ["Features", "#features"], ["Join the waitlist", "#join"]].map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)} className="sx-ghost min-h-11">{label}</a>)}
       </nav>}
     </header>
@@ -133,10 +133,10 @@ function Hero({ onSample, sampleOpen }: { onSample: () => void; sampleOpen: bool
           <p className="mt-5 font-display text-sm font-extrabold">Pick your <span className="inline-block text-terra" data-x-glyph>X</span>. Any subject. We'll map the way.</p>
           <h1 className="hero-promise mt-3 font-black">Short on time? Learn any subject in the hours you actually have.</h1>
           <p className="mt-5 max-w-md text-lg text-ink/80 sm:text-xl">
-            Students, parents, career changers, the curious: drop in a PDF and get a clear explanation and a 5-question exam, with page references you can check.
+            Students, parents, career changers, the curious: attach a PDF or PowerPoint, get a clear summary, and ask questions about the lesson.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
-            <Link href="/study" className="sx-btn text-lg" data-testid="button-hero-study">Study a PDF <PiArrowRightBold aria-hidden="true" /></Link>
+            <Link href="/?ask=fenn" className="sx-btn text-lg" data-testid="button-hero-study">Ask Fenn <PiArrowRightBold aria-hidden="true" /></Link>
             <button type="button" onClick={onSample} aria-expanded={sampleOpen} aria-controls="sample-plan" className="sx-ghost text-lg" data-testid="button-sample-plan">Try a sample plan</button>
             <a href="#join" className="sx-ghost text-lg" data-testid="button-hero-join">Join the waitlist</a>
           </div>
