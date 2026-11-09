@@ -71,10 +71,11 @@ It must point to the same Supabase project as `SUPABASE_URL`.
    `pnpm --filter @workspace/scripts run migrate:supabase`
 6. Review counts and resolve conflicts. Then explicitly copy:
    `pnpm --filter @workspace/scripts run migrate:supabase -- --copy`
-   The script keeps IDs, timestamps, email uniqueness, visitor IDs and source tags;
-   compares every source field, refuses conflicting rows, and rolls back destination
-   writes on failure. It never deletes or changes source records. Extra destination
-   records are preserved.
+   The script matches waitlist users by normalized email, preserves existing
+   destination users, assigns new destination IDs to missing users, and retains
+   timestamps, visitor IDs and source tags. Visits are matched by UUID and any
+   conflicting visit stops the migration. It rolls back destination writes on
+   failure, never changes source records, and preserves extra destination records.
 7. Verify direct browser access is denied:
    `pnpm --filter @workspace/scripts run verify:supabase-privacy`
    This proves the tables exist before testing explicit anonymous denial; it never
