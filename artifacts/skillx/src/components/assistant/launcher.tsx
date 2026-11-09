@@ -71,7 +71,7 @@ export function AssistantLauncher() {
           <span className="fenn-launcher-badge" aria-hidden="true"><PiChatCircleDotsFill /></span>
         </span>
         <span className="fenn-launcher-label">Ask Fenn</span>
-        <span className="sr-only">: summarize a PDF or slides, or ask about SkillX</span>
+        <span className="sr-only">: summarize a PDF or slides, make flash cards, or ask about SkillX</span>
       </button>
       {mounted && (
         <ErrorBoundary FallbackComponent={LoadFailed} resetKey={attempt}>

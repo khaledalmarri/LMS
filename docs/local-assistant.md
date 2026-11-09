@@ -41,6 +41,21 @@ or run out of memory; the panel explains what to do when that happens.
   Longer files are split into parts, Fenn takes notes on each part, merges the
   notes if needed, then writes the summary (In short / Key points with page or
   slide references / Remember). Progress shows part by part and can be stopped.
+- **Flash cards** (`flashcards.ts`, `components/assistant/flashcards.tsx`): the
+  same on-device model turns the attached file into question/answer cards that
+  summarize it. Each part of the file (the summary chunks, slightly smaller) gets
+  2–8 cards in a plain `Q:` / `A:` format, which small models follow more
+  reliably than JSON. Replies are parsed leniently (bold, numbering, wrapped
+  lines, one-line `Q: … A: …`, Arabic `س:` / `ج:`), each card keeps a page or
+  slide reference that is checked against the part it came from, and repeated
+  questions are dropped. At most 40 cards; stopping keeps the cards made so far.
+  Start it from "Make flash cards" in the welcome message, "Flash cards" after a
+  summary, the **Cards** button beside the attached file, or by asking for
+  flash cards. Study mode is a dialog with 3D flip cards (a plain swap with
+  reduced motion), arrow keys / swipe, "Got it" and "Still learning" (keys 2 / 1),
+  shuffle, a review round for cards still being learned, and **Copy**, which
+  copies tab-separated cards that paste into Quizlet or Anki imports. Cards are
+  kept only in memory, like the chat.
 - **Chat** (`chat.ts`, `knowledge.ts`): every request carries Fenn's persona and
   the SkillX facts, the document summary, recent turns, and the pages/slides that
   best match the question (keyword retrieval; "slide 3" or "pp. 4–6" fetch those
@@ -73,6 +88,8 @@ boundaries: no partnerships, invented users, statistics, guarantees or paid plan
 | `src/lib/assistant/llm.ts`, `llm.worker.ts`, `protocol.ts` | Model loading, streaming and errors; the worker hosts WebLLM |
 | `src/lib/assistant/documents.ts`, `pptx.ts` | PDF and PowerPoint text extraction |
 | `src/lib/assistant/summarize.ts`, `chat.ts`, `text.ts` | Summarizing, chat requests, retrieval and token budgets |
+| `src/lib/assistant/flashcards.ts` | Flash-card prompts, parsing, de-duplication and export text |
+| `src/components/assistant/flashcards.tsx` | Flash-card study mode (dialog) and the deck tile shown in the chat |
 | `src/lib/assistant/knowledge.ts` | Fenn's persona and SkillX facts |
 | `src/lib/assistant/assistant.test.ts` | Logic checks (no browser or model needed) |
 
