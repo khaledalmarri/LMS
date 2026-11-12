@@ -20,11 +20,27 @@ export class SupabaseError extends Error {
   constructor(message: string, readonly status = 500) { super(message); }
 }
 
+function errorMessage(value: unknown): string | null {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (Array.isArray(value)) {
+    const parts = value.map(errorMessage).filter((part): part is string => Boolean(part));
+    return parts.length ? parts.join(" ") : null;
+  }
+  if (value && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    for (const key of ["message", "msg", "error_description", "error", "reason", "hint"]) {
+      const found = errorMessage(record[key]);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 async function config(): Promise<PublicConfig> {
   configPromise ??= fetch("/api/public-config", { headers: { Accept: "application/json" } }).then(async (response) => {
     const body = await response.json().catch(() => ({})) as Partial<PublicConfig> & { error?: string };
     if (!response.ok || !body.supabaseUrl || !body.supabasePublishableKey) {
-      throw new SupabaseError(body.error || "Sign-in is not configured yet.", response.status);
+      throw new SupabaseError(errorMessage(body.error) || "Sign-in is not configured yet.", response.status);
     }
     return { supabaseUrl: body.supabaseUrl, supabasePublishableKey: body.supabasePublishableKey };
   });
@@ -67,7 +83,7 @@ async function authRequest(path: string, body?: unknown, token?: string) {
   });
   const result = await response.json().catch(() => ({})) as Record<string, unknown>;
   if (!response.ok) {
-    const message = String(result.msg || result.message || result.error_description || "Please try again.");
+    const message = errorMessage(result) || "Please check your details and try again.";
     throw new SupabaseError(message, response.status);
   }
   return result;
