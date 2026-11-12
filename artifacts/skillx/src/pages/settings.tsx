@@ -1,0 +1,13 @@
+import { useEffect, useState, type FormEvent } from "react";
+import { PiCheckCircleDuotone, PiSignOutBold, PiUserCircleDuotone } from "react-icons/pi";
+import { useLocation } from "wouter";
+import { AppShell } from "@/components/app/shell";
+import { useAuth } from "@/components/app/auth";
+import { appData } from "@/lib/app-data";
+
+export default function Settings() {
+  const { session, signOut } = useAuth(); const [, navigate] = useLocation(); const [name, setName] = useState(session?.user.user_metadata?.full_name || ""); const [goal, setGoal] = useState(""); const [busy, setBusy] = useState(false); const [message, setMessage] = useState(""); const [error, setError] = useState("");
+  useEffect(() => { appData.profile().then((p) => { if (p) { setName(p.display_name || name); setGoal(p.learning_goal || ""); } }).catch(() => undefined); }, []);
+  const submit = (e: FormEvent) => { e.preventDefault(); if (!session) return; setBusy(true); setError(""); setMessage(""); appData.saveProfile(session.user.id, name.trim(), goal.trim()).then(() => setMessage("Profile saved.")).catch((v) => setError(v instanceof Error ? v.message : "Could not save profile.")).finally(() => setBusy(false)); };
+  return <AppShell title="Settings"><div className="grid max-w-4xl gap-7 lg:grid-cols-[1fr_280px]"><form className="app-panel grid gap-5" onSubmit={submit}><div className="flex items-center gap-3"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-peach text-terra"><PiUserCircleDuotone className="h-7 w-7" /></span><div><p className="app-eyebrow">Profile</p><h2>Your learning identity</h2></div></div><label className="app-field">Display name<input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" /></label><label className="app-field">Email<input value={session?.user.email || ""} disabled /></label><label className="app-field">Main learning goal<textarea value={goal} onChange={(e) => setGoal(e.target.value)} rows={4} placeholder="What skill or role are you working toward?" /></label>{error && <p className="app-error">{error}</p>}{message && <p className="flex items-center gap-2 rounded-xl bg-[#E7F0DF] p-3 font-bold text-[#46623C]"><PiCheckCircleDuotone />{message}</p>}<button className="sx-btn w-fit" disabled={busy}>{busy ? "Saving…" : "Save profile"}</button></form><aside className="app-panel self-start"><h2 className="!text-xl">Account</h2><p className="mt-2 text-sm">Sign out safely on this device. Your saved courses and workspaces remain in Supabase.</p><button className="sx-ghost mt-4 w-full justify-center" onClick={() => void signOut().then(() => navigate("/"))}><PiSignOutBold /> Sign out</button></aside></div></AppShell>;
+}

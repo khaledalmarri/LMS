@@ -92,6 +92,7 @@ function TopBar() {
           {[["How it works", "#how"], ["Features", "#features"], ["Join", "#join"]].map(([l, h]) => (
             <a key={h} href={h} className="sx-ghost nav-link !py-2 !text-[16px]" data-testid={`link-nav-${l.toLowerCase().replace(/ /g, "-")}`}>{l}</a>
           ))}
+          <Link href="/login" className="sx-ghost nav-link !py-2 !text-[16px]">Sign in</Link>
         </div>
         <div className="flex items-center gap-1">
           <a href="#join" onClick={() => setOpen(false)} className="sx-btn !px-3 !py-2.5 text-[15px] sm:!px-5" data-testid="button-nav-join">Join the waitlist</a>
@@ -102,6 +103,7 @@ function TopBar() {
       </nav>
       {open && <nav id="mobile-menu" aria-label="Mobile" className="grid border-t border-sand/50 bg-cream px-5 pb-4 md:hidden">
         <Link href="/?ask=fenn" onClick={() => setOpen(false)} className="sx-ghost min-h-11">Ask Fenn</Link>
+        <Link href="/login" onClick={() => setOpen(false)} className="sx-ghost min-h-11">Sign in</Link>
         {[["How it works", "#how"], ["Features", "#features"], ["Join the waitlist", "#join"]].map(([label, href]) => <a key={href} href={href} onClick={() => setOpen(false)} className="sx-ghost min-h-11">{label}</a>)}
       </nav>}
     </header>

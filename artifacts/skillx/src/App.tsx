@@ -4,7 +4,16 @@ import { ErrorBoundary } from '@/components/error-boundary';
 import NotFound from '@/pages/not-found';
 import Home from '@/pages/home';
 import { AssistantLauncher } from '@/components/assistant/launcher';
+import { AuthProvider } from '@/components/app/auth';
+import { AppGuard } from '@/components/app/guard';
 const Admin = lazy(() => import('@/pages/admin'));
+const Login = lazy(() => import('@/pages/login'));
+const Dashboard = lazy(() => import('@/pages/dashboard'));
+const Courses = lazy(() => import('@/pages/courses'));
+const Course = lazy(() => import('@/pages/course'));
+const Workspaces = lazy(() => import('@/pages/workspaces'));
+const Workspace = lazy(() => import('@/pages/workspace'));
+const Settings = lazy(() => import('@/pages/settings'));
 import {
   Redirect,
   Route,
@@ -22,6 +31,13 @@ function Router() {
     <RoutedErrorBoundary>
       <Suspense fallback={<p className="p-8" role="status">Loading…</p>}><Switch>
         <Route path="/" component={Home} />
+        <Route path="/login" component={Login} />
+        <Route path="/app"><AppGuard><Dashboard /></AppGuard></Route>
+        <Route path="/app/courses"><AppGuard><Courses /></AppGuard></Route>
+        <Route path="/app/courses/:id">{(params) => <AppGuard><Course params={params} /></AppGuard>}</Route>
+        <Route path="/app/workspaces"><AppGuard><Workspaces /></AppGuard></Route>
+        <Route path="/app/workspaces/:id">{(params) => <AppGuard><Workspace params={params} /></AppGuard>}</Route>
+        <Route path="/app/settings"><AppGuard><Settings /></AppGuard></Route>
         <Route path="/admin" component={Admin} />
         <Route path="/study"><Redirect to="/?ask=fenn" replace /></Route>
         <Route component={NotFound} />
@@ -38,10 +54,12 @@ function RoutedErrorBoundary({ children }: { children: ReactNode }) {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
+      <AuthProvider>
         <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, '')}>
           <Router />
           <AssistantLauncher />
         </WouterRouter>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
