@@ -10,6 +10,8 @@ import { AbortedError, CONTEXT_TOKENS, EngineError, readProgress } from "./llm";
 import { chunkDoc, cleanNotes, summarize, SUMMARY_BUDGET, type SummaryProgress } from "./summarize";
 import { buildChat, CHAT_BUDGET, referencedSections, retrieve, terms } from "./chat";
 import { clipTokens, estimateTokens, splitText } from "./text";
+import { CARD_BUDGET, cardPrompt, deckAsText, isCardsRequest, isDuplicate, makeFlashcards, outputBudget, parseCards } from "./flashcards";
+import { terms as termsOf } from "./chat";
 
 const EN = "The French Revolution (1789–1799) was a period of political and societal change in France that began with the Estates General of 1789. Bread prices rose 88% in 1788. ";
 const AR = "الثورة الفرنسية هي فترة من الاضطرابات الاجتماعية والسياسية في فرنسا امتدت من عام 1789 حتى 1799. ";
@@ -108,6 +110,78 @@ const tests: [string, () => unknown][] = [
       assert.equal(messages[messages.length - 1].role, "user");
       for (let i = 2; i < messages.length; i++) assert.notEqual(messages[i].role, messages[i - 1].role);
     }
+  }],
+  ["flash cards: parse Q/A with markdown, numbering, wrapping and page references", () => {
+    const reply = "Here are your flash cards:\n\n1. **Q:** What is photosynthesis?\n**A:** The process plants use to turn light into\nchemical energy (p. 3)\n\n" +
+      "Q2: When did the Revolution begin?\nA: In 1789 (page 9)\n\nQ: Orphan question with no answer\n\nQuestion: What is ATP? Answer: The cell's energy currency.";
+    const cards = parseCards(reply, { from: 2, to: 4 });
+    assert.equal(cards.length, 3);
+    assert.deepEqual(cards[0], { front: "What is photosynthesis?", back: "The process plants use to turn light into chemical energy", from: 3, to: 3 });
+    assert.equal(cards[1].back, "In 1789");
+    assert.deepEqual([cards[1].from, cards[1].to], [2, 4], "a page outside the part falls back to the part's range");
+    assert.equal(cards[2].back, "The cell's energy currency.");
+  }],
+  ["flash cards: Arabic labels and slide references", () => {
+    const cards = parseCards("س: ما هي الثورة الفرنسية؟\nج: فترة تغيير سياسي في فرنسا (slide 5)", { from: 5, to: 6 });
+    assert.equal(cards.length, 1);
+    assert.equal(cards[0].from, 5);
+    assert.ok(!cards[0].back.includes("slide"));
+  }],
+  ["flash cards: duplicates by wording and card requests", () => {
+    assert.ok(isDuplicate("What is photosynthesis?", [termsOf("What's photosynthesis")]));
+    assert.ok(!isDuplicate("What is ATP?", [termsOf("What is photosynthesis?")]));
+    assert.ok(isCardsRequest("make me flashcards"));
+    assert.ok(isCardsRequest("Flash cards please"));
+    assert.ok(isCardsRequest("اصنع بطاقات"));
+    assert.ok(!isCardsRequest("summarize this"));
+  }],
+  ...(["English", "Arabic"] as const).map((language): [string, () => unknown] => [`flash cards for long ${language} documents fit the context window and stay in page order`, async () => {
+    const calls: Call[] = [];
+    const doc = makeDoc("page", 40, 2500, language === "English" ? EN : AR);
+    let n = 0;
+    const cards = await makeFlashcards(doc, {
+      signal: new AbortController().signal,
+      onProgress: () => {},
+      generate: async (messages, options) => {
+        calls.push({ messages, maxTokens: options.maxTokens });
+        const page = Number(/\((?:page|pages) (\d+)/.exec(messages[1].content)?.[1] ?? 1);
+        const text = [1, 2, 3].map(() => { n++; return `Q: Question number ${"abcdefghijklmnopqrstuvwxyz"[n % 26]}${n} about topic ${n}?\nA: Answer ${n} (p. ${page})`; }).join("\n\n");
+        return { text, finishReason: "stop" };
+      },
+    });
+    for (const call of calls) assert.ok(promptTokens(call.messages) + call.maxTokens <= CONTEXT_TOKENS);
+    assert.ok(cards.length > 0 && cards.length <= CARD_BUDGET.maxCards);
+    assert.deepEqual(cards.map((c) => c.from), [...cards.map((c) => c.from)].sort((a, b) => a - b));
+    assert.deepEqual(cards.map((c) => c.id), cards.map((_, i) => i + 1));
+  }]),
+  ["flash cards: stopping keeps the cards made so far", async () => {
+    const controller = new AbortController();
+    let kept: unknown[] = [];
+    let calls = 0;
+    await assert.rejects(makeFlashcards(makeDoc("page", 20, 3000, EN), {
+      signal: controller.signal,
+      onProgress: () => {},
+      onCards: (cards) => { kept = cards; },
+      generate: async () => { calls++; if (calls === 2) controller.abort(); return { text: `Q: Distinct question ${calls}x?\nA: Answer.`, finishReason: "stop" }; },
+    }), (e) => e instanceof AbortedError);
+    assert.equal(calls, 2);
+    assert.equal(kept.length, 1);
+  }],
+  ["flash cards: a part that overflows is split and retried", async () => {
+    let calls = 0;
+    const cards = await makeFlashcards(makeDoc("slide", 3, 400, EN), {
+      signal: new AbortController().signal,
+      onProgress: () => {},
+      generate: async () => { calls++; if (calls === 1) throw new EngineError("context", "too long"); return { text: `Q: Distinct q${calls}${"xyz"[calls % 3]}?\nA: A.`, finishReason: "stop" }; },
+    });
+    assert.ok(calls >= 2);
+    assert.ok(cards.length >= 1);
+  }],
+  ["flash cards: prompt budget and export format", () => {
+    assert.ok(outputBudget(8) <= CARD_BUDGET.maxOutput);
+    const doc = makeDoc("slide", 2, 200, EN);
+    assert.match(cardPrompt(doc, { from: 1, to: 2, text: "x" }, 4)[1].content, /\(slide 1\)/);
+    assert.equal(deckAsText({ name: "d", unit: "slide", complete: true, cards: [{ id: 1, front: "Q\tone", back: "A\ntwo", from: 2, to: 2 }] }), "Q one\tA two (slide 2)");
   }],
   ["download progress is read from WebLLM reports", () => {
     assert.equal(readProgress(0.4, "Fetching param cache[3/9]: 412MB fetched. 40% completed").phase, "download");

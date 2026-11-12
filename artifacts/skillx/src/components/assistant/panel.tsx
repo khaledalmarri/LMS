@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import {
-  PiArrowCounterClockwiseBold, PiCheckBold, PiCopyBold, PiFilePdfDuotone, PiLockKeyDuotone, PiPaperclipBold,
+  PiArrowCounterClockwiseBold, PiCardsBold, PiCheckBold, PiCopyBold, PiFilePdfDuotone, PiLockKeyDuotone, PiPaperclipBold,
   PiPaperPlaneRightFill, PiPresentationChartDuotone, PiStopFill, PiUploadSimpleBold, PiWarningDuotone, PiXBold,
 } from "react-icons/pi";
 import { asset } from "@/components/brand";
 import { Markdown } from "./markdown";
+import { DeckTile, FlashcardDeck } from "./flashcards";
+import { isCardsRequest, makeFlashcards, type CardsProgress, type Deck, type Flashcard } from "@/lib/assistant/flashcards";
 import { ACCEPT, DocError, describeDoc, fileKind, readDocument, type StudyDoc } from "@/lib/assistant/documents";
 import {
   AbortedError, EngineError, MODELS, detectGpu, friendlyError, isModelCached, llm, modelIdFor,
@@ -18,8 +20,10 @@ type Msg = {
   id: number;
   role: "user" | "assistant";
   text: string;
-  kind?: "file" | "summary" | "notice" | "error";
+  kind?: "file" | "summary" | "cards" | "notice" | "error";
   file?: { name: string; kind: "pdf" | "pptx"; meta?: string };
+  /** Flash cards made in this reply. */
+  deck?: Deck;
   /** Muted line above the reply, e.g. pages that were skipped. */
   note?: string;
   status?: string;
@@ -67,6 +71,15 @@ function progressPatch(progress: SummaryProgress): Partial<Msg> {
   return { status: "Writing your summary…", progress: undefined };
 }
 
+function cardsPatch(progress: CardsProgress): Partial<Msg> {
+  const part = progress.total > 1 ? ` (part ${progress.done + 1} of ${progress.total})` : "";
+  const sofar = progress.cards ? ` ${progress.cards} so far.` : "";
+  return { status: `Making cards from ${progress.label}${part}…${sofar}`, progress: progress.total > 1 ? progress.done / progress.total : undefined };
+}
+
+/** What to do with a file once it has been read. */
+type Intent = "summary" | "cards";
+
 function engineMessage(error: EngineError): string {
   switch (error.kind) {
     case "memory": return "Your device ran out of graphics memory. Close other tabs and try again, or choose the Lite model.";
@@ -91,6 +104,10 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
   const [dragging, setDragging] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const [copied, setCopied] = useState<number | null>(null);
+  /** Latest deck for the attached file, and the deck open in study mode. */
+  const [deck, setDeck] = useState<Deck | null>(null);
+  const [viewing, setViewing] = useState<Deck | null>(null);
+  const [deckOpen, setDeckOpen] = useState(false);
 
   const panelRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -100,7 +117,8 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
   const cancelRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const pendingDoc = useRef<StudyDoc | null>(null);
+  const pendingDoc = useRef<{ doc: StudyDoc; intent: Intent } | null>(null);
+  const intentRef = useRef<Intent>("summary");
   const nextId = useRef(1);
   const stickToBottom = useRef(true);
   const messagesRef = useRef(messages);
@@ -230,6 +248,63 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
     }
   }, [add, update, streamInto, handleEngineFailure]);
 
+  const openDeck = useCallback((target: Deck) => {
+    setViewing(target);
+    setDeckOpen(true);
+  }, []);
+
+  const runCards = useCallback(async (target: StudyDoc, replyId?: number) => {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setBusy("thinking");
+    setAnnouncement(`Making flash cards from ${target.name}.`);
+    const id = replyId ?? add({ role: "assistant", text: "" });
+    update(id, { kind: "cards", text: "", deck: undefined, status: "Reading your file…", progress: 0, streaming: true, note: docNote(target) });
+    let made: Flashcard[] = [];
+    const keep = (cards: Flashcard[], complete: boolean): Deck => {
+      const next: Deck = { name: target.name, unit: target.unit, cards, complete };
+      setDeck(next);
+      return next;
+    };
+    const plural = (n: number) => `${n} flash card${n === 1 ? "" : "s"}`;
+    try {
+      const cards = await makeFlashcards(target, {
+        generate: (msgs, options) => llm.generate(msgs, options),
+        signal: controller.signal,
+        onProgress: (progress) => update(id, cardsPatch(progress)),
+        onCards: (cards) => { made = cards; },
+      });
+      if (!cards.length) {
+        update(id, { kind: "error", status: undefined, progress: undefined, streaming: false, text: "I couldn't make flash cards from this file. Please try again; the Standard model usually does better." });
+        setAnnouncement("Fenn could not make flash cards.");
+        return;
+      }
+      const next = keep(cards, true);
+      update(id, {
+        deck: next, status: undefined, progress: undefined, streaming: false,
+        text: `I made **${plural(cards.length)}** from **${target.name}**. Flip each card, then mark it *Got it* or *Still learning*.`,
+      });
+      setAnnouncement(`${plural(cards.length)} ready to study.`);
+    } catch (error) {
+      if (error instanceof AbortedError || controller.signal.aborted) {
+        const next = made.length ? keep(made, false) : undefined;
+        update(id, {
+          deck: next, status: undefined, progress: undefined, streaming: false, stopped: true,
+          text: next ? `Stopped. Here are the **${plural(made.length)}** I made before you stopped.` : "Stopped. Ask me for flash cards again any time.",
+        });
+        setAnnouncement("Stopped.");
+      } else {
+        const engineError = error instanceof EngineError ? error : friendlyError("Error", String(error));
+        update(id, { kind: "error", status: undefined, progress: undefined, streaming: false, text: engineMessage(engineError) });
+        setAnnouncement("Fenn could not finish the flash cards.");
+        handleEngineFailure(engineError);
+      }
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
+      setBusy(false);
+    }
+  }, [add, update, handleEngineFailure]);
+
   const start = useCallback(async (which: ModelChoice) => {
     if (!gpu?.ok || engine.phase === "loading") return;
     setChoice(which);
@@ -243,14 +318,14 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
       requestAnimationFrame(() => inputRef.current?.focus());
       const waiting = pendingDoc.current;
       pendingDoc.current = null;
-      if (waiting) void runSummary(waiting);
+      if (waiting) void (waiting.intent === "cards" ? runCards : runSummary)(waiting.doc);
     } catch (error) {
       if (error instanceof AbortedError) return; // cancelled
       const engineError = error instanceof EngineError ? error : friendlyError("Error", String(error));
       setEngine({ phase: "error", error: engineError });
       setAnnouncement(engineMessage(engineError));
     }
-  }, [gpu, engine.phase, runSummary]);
+  }, [gpu, engine.phase, runSummary, runCards]);
 
   const cancelLoad = () => {
     llm.terminate();
@@ -261,6 +336,8 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
   const onFile = useCallback(async (file: File | undefined) => {
     if (!file || busy || engine.phase === "unsupported") return;
     if (fileRef.current) fileRef.current.value = "";
+    const intent = intentRef.current;
+    intentRef.current = "summary";
     const kind = fileKind(file);
     setBusy("reading");
     const fileMsg = add({ role: "user", kind: "file", text: "", file: { name: file.name, kind: kind === "pptx" ? "pptx" : "pdf" } });
@@ -270,13 +347,15 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
       update(fileMsg, (m) => ({ file: { ...m.file!, meta: describeDoc(result) } }));
       setDoc(result);
       setSummary(null);
+      setDeck(null);
       pendingDoc.current = null;
       if (llm.ready) {
         setBusy(false);
-        await runSummary(result, replyId);
+        await (intent === "cards" ? runCards : runSummary)(result, replyId);
       } else {
-        pendingDoc.current = result;
-        const next = engine.phase === "loading" ? "I'll summarize it as soon as I'm ready." : "Start Fenn above and I'll summarize it.";
+        pendingDoc.current = { doc: result, intent };
+        const action = intent === "cards" ? "make flash cards from it" : "summarize it";
+        const next = engine.phase === "loading" ? `I'll ${action} as soon as I'm ready.` : `Start Fenn above and I'll ${action}.`;
         update(replyId, { kind: "notice", streaming: false, status: undefined, note: docNote(result), text: `I've read **${result.name}** (${describeDoc(result)}). ${next}` });
         setBusy(false);
       }
@@ -284,7 +363,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
       update(replyId, { kind: "error", streaming: false, status: undefined, text: error instanceof DocError ? error.message : "I couldn't read that file. Try another one." });
       setBusy(false);
     }
-  }, [busy, engine.phase, add, update, runSummary]);
+  }, [busy, engine.phase, add, update, runSummary, runCards]);
 
   const ask = useCallback(async (raw: string) => {
     const question = raw.trim();
@@ -294,6 +373,10 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
       .filter((m) => !m.kind && !m.stopped && m.text && !m.streaming)
       .map((m) => ({ role: m.role, content: m.text }));
     add({ role: "user", text: question });
+    if (doc && isCardsRequest(question)) {
+      await runCards(doc);
+      return;
+    }
     if (doc && !summary && isSummaryRequest(question) && !referencedSections(question, doc).length) {
       await runSummary(doc);
       return;
@@ -329,7 +412,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
       if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
     }
-  }, [busy, doc, summary, add, update, streamInto, runSummary, handleEngineFailure]);
+  }, [busy, doc, summary, add, update, streamInto, runSummary, runCards, handleEngineFailure]);
 
   const stop = () => {
     abortRef.current?.abort();
@@ -341,6 +424,8 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
     setMessages([]);
     setDoc(null);
     setSummary(null);
+    setDeck(null);
+    setDeckOpen(false);
     pendingDoc.current = null;
     setInput("");
     setAnnouncement("Started a new chat.");
@@ -350,6 +435,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
   const removeDoc = () => {
     setDoc(null);
     setSummary(null);
+    setDeck(null);
     pendingDoc.current = null;
     setAnnouncement("File removed from the chat.");
   };
@@ -378,6 +464,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
   const onDrop = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();
     setDragging(false);
+    intentRef.current = "summary";
     void onFile(event.dataTransfer.files?.[0]);
   };
 
@@ -392,6 +479,10 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
   const hasChat = messages.some((m) => m.role === "user");
   const lastSummaryDone = summary && !busy && messages[messages.length - 1]?.kind === "summary";
   const canAttach = !busy && engine.phase !== "unsupported" && engine.phase !== "checking";
+  const pickFile = (intent: Intent) => {
+    intentRef.current = intent;
+    fileRef.current?.click();
+  };
 
   return (
     <aside
@@ -440,12 +531,13 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
 
         {ready && !hasChat && (
           <div className="fenn-msg fenn-msg-bot" data-testid="text-assistant-welcome">
-            <p className="m-0">Hi, I'm Fenn! Attach a <strong className="text-ink">PDF or PowerPoint</strong> with the paperclip and I'll summarize it, or ask me anything about SkillX.</p>
+            <p className="m-0">Hi, I'm Fenn! Attach a <strong className="text-ink">PDF or PowerPoint</strong> with the paperclip and I'll summarize it or turn it into flash cards, or ask me anything about SkillX.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {STARTERS.map((s) => (
                 <button key={s} type="button" className="sx-chip !px-3 !py-1.5 text-[15px]" onClick={() => void ask(s)} disabled={!!busy}>{s}</button>
               ))}
-              <button type="button" className="sx-chip !px-3 !py-1.5 text-[15px]" onClick={() => fileRef.current?.click()} disabled={!canAttach}>Summarize a file</button>
+              <button type="button" className="sx-chip !px-3 !py-1.5 text-[15px]" onClick={() => pickFile("summary")} disabled={!canAttach}>Summarize a file</button>
+              <button type="button" className="sx-chip !px-3 !py-1.5 text-[15px]" onClick={() => pickFile("cards")} disabled={!canAttach} data-testid="button-assistant-cards-from-file">Make flash cards</button>
             </div>
           </div>
         )}
@@ -476,7 +568,8 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
                     <div className="h-full rounded-full bg-gradient-to-r from-amber to-terra transition-[width] duration-500" style={{ width: `${Math.max(4, m.progress * 100)}%` }} />
                   </div>
                 )}
-                {m.role === "assistant" && !m.streaming && m.text && m.kind !== "error" && m.kind !== "notice" && (
+                {m.deck && !m.streaming && <DeckTile deck={m.deck} onOpen={() => openDeck(m.deck!)} />}
+                {m.role === "assistant" && !m.streaming && m.text && m.kind !== "error" && m.kind !== "notice" && m.kind !== "cards" && (
                   <div className="mt-1 flex items-center gap-3">
                     <button type="button" className="fenn-mini-btn" onClick={() => void copy(m)} aria-label={copied === m.id ? "Copied" : "Copy reply"}>
                       {copied === m.id ? <PiCheckBold aria-hidden="true" /> : <PiCopyBold aria-hidden="true" />} {copied === m.id ? "Copied" : "Copy"}
@@ -491,6 +584,9 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
 
         {lastSummaryDone && (
           <div className="flex flex-wrap gap-2 ps-1" data-testid="assistant-follow-ups">
+            {doc && (
+              <button type="button" className="sx-chip !px-3 !py-1.5 text-[15px]" onClick={() => void runCards(doc)} data-testid="button-assistant-follow-up-cards">Flash cards</button>
+            )}
             {FOLLOW_UPS.map((f) => (
               <button key={f.label} type="button" className="sx-chip !px-3 !py-1.5 text-[15px]" onClick={() => void ask(f.prompt)}>{f.label}</button>
             ))}
@@ -503,13 +599,24 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
           <div className="mb-2 flex items-center gap-2 rounded-xl bg-dune/60 px-3 py-1.5 text-sm text-ink" data-testid="assistant-doc-chip">
             {doc.kind === "pptx" ? <PiPresentationChartDuotone className="h-5 w-5 shrink-0 text-terra" aria-hidden="true" /> : <PiFilePdfDuotone className="h-5 w-5 shrink-0 text-terra" aria-hidden="true" />}
             <span className="min-w-0 flex-1 truncate"><span className="font-bold">{doc.name}</span> · {doc.stoppedAt ? `${rangeLabel(doc, doc.sections[0].n, doc.stoppedAt)} read` : describeDoc(doc)}</span>
+            <button
+              type="button"
+              onClick={() => (deck ? openDeck(deck) : void runCards(doc))}
+              className="fenn-cards-btn"
+              disabled={!!busy || (!deck && !ready)}
+              aria-label={deck ? `Open ${deck.cards.length} flash cards` : `Make flash cards from ${doc.name}`}
+              title={deck ? "Open flash cards" : ready ? "Make flash cards" : "Start Fenn to make flash cards"}
+              data-testid="button-assistant-doc-cards"
+            >
+              <PiCardsBold className="h-4 w-4" aria-hidden="true" /> Cards
+            </button>
             <button type="button" onClick={removeDoc} className="grid h-8 w-8 shrink-0 place-items-center rounded-full hover:bg-cream" aria-label={`Remove ${doc.name} from the chat`} disabled={!!busy}>
               <PiXBold className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         )}
         <div className="flex items-end gap-2">
-          <button type="button" className="fenn-icon-btn mb-0.5" onClick={() => fileRef.current?.click()} disabled={!canAttach} aria-label="Attach a PDF or PowerPoint file" title="Attach a PDF or PowerPoint" data-testid="button-assistant-attach">
+          <button type="button" className="fenn-icon-btn mb-0.5" onClick={() => pickFile("summary")} disabled={!canAttach} aria-label="Attach a PDF or PowerPoint file" title="Attach a PDF or PowerPoint" data-testid="button-assistant-attach">
             <PiPaperclipBold className="h-5 w-5" aria-hidden="true" />
           </button>
           <input ref={fileRef} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void onFile(e.target.files?.[0])} data-testid="input-assistant-file" />
@@ -547,6 +654,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
         </div>
       )}
       <p className="sr-only" role="status" aria-live="polite">{announcement}</p>
+      {viewing && <FlashcardDeck deck={viewing} open={deckOpen} onOpenChange={setDeckOpen} />}
     </aside>
   );
 }
@@ -600,7 +708,7 @@ function SetupCard({ engine, gpu, choice, setChoice, cached, onStart, onCancel, 
   return (
     <div className="fenn-setup" data-testid="assistant-setup">
       <p className="m-0 font-display text-lg font-extrabold text-ink">Hi, I'm Fenn!</p>
-      <p className="m-0 mt-1">I can summarize a <strong className="text-ink">PDF or PowerPoint</strong> you attach, answer questions about it, and tell you about SkillX.</p>
+      <p className="m-0 mt-1">I can summarize a <strong className="text-ink">PDF or PowerPoint</strong> you attach, turn it into flash cards, answer questions about it, and tell you about SkillX.</p>
       <p className="m-0 mt-3 flex gap-2 rounded-xl bg-cream px-3 py-2 text-[15px]">
         <PiLockKeyDuotone className="mt-0.5 h-5 w-5 shrink-0 text-terra" aria-hidden="true" />
         <span>I run entirely in your browser. Your files and messages never leave this device.</span>
