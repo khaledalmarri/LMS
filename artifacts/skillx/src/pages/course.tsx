@@ -4,10 +4,12 @@ import { PiArrowLeftBold, PiArrowRightBold, PiBooksDuotone, PiCheckCircleDuotone
 import { AppShell } from "@/components/app/shell";
 import { ErrorState, LoadingState } from "@/components/app/states";
 import { appData, type Course as Path, type PathStep, type Workspace } from "@/lib/app-data";
+import { learningMaterial, type LearningMaterial } from "@/lib/learning-materials";
 
 export default function Course({ params }: { params: { id: string } }) {
   const [path, setPath] = useState<Path>(); const [spaces, setSpaces] = useState<Workspace[]>([]); const [steps, setSteps] = useState<PathStep[]>([]);
   const [loading, setLoading] = useState(true); const [error, setError] = useState(""); const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false);
+  const [reviewed, setReviewed] = useState<Set<string>>(() => new Set());
   const load = () => {
     setLoading(true); setError("");
     Promise.all([appData.course(params.id), appData.workspaces(params.id), appData.pathSteps(params.id)])
@@ -34,7 +36,16 @@ export default function Course({ params }: { params: { id: string } }) {
         {steps.length ? <ol className="mt-5 grid gap-3">{steps.map((step, i) => {
           const unlocked = i === 0 || !!steps[i - 1].completed_at;
           const canUndo = i === steps.length - 1 || !steps[i + 1].completed_at;
-          return <li key={step.id} className="app-list-row flex-wrap gap-3"><span className="grid h-11 w-11 place-items-center rounded-xl bg-peach font-black text-terra">{step.completed_at ? <PiCheckCircleDuotone className="text-2xl" /> : i + 1}</span><span className="min-w-0 flex-1"><strong className="block text-ink">{step.title}</strong><span className="text-sm">{step.description || "Study this course, then mark it complete."}</span><span className="block text-xs font-bold text-terra">{step.completed_at ? "Completed" : unlocked ? "Ready to study" : "Locked until the previous course is complete"}</span></span><button className="rounded-xl border border-terra px-3 py-2 text-sm font-bold text-terra disabled:cursor-not-allowed disabled:opacity-40" disabled={busy || (step.completed_at ? !canUndo : !unlocked)} onClick={() => complete(step)}>{step.completed_at ? "Undo completion" : "Mark complete"}</button></li>;
+          const material = learningMaterial(path.exam_name, step.position);
+          return <li key={step.id} className="rounded-2xl border border-[#E9D8C8] bg-white p-4 sm:p-5">
+            <div className="flex flex-wrap items-start gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-peach font-black text-terra">{step.completed_at ? <PiCheckCircleDuotone className="text-2xl" /> : i + 1}</span><span className="min-w-0 flex-1"><strong className="block text-lg text-ink">{step.title}</strong><span className="text-sm">{step.description || "Study this course, then mark it complete."}</span><span className="block text-xs font-bold text-terra">{step.completed_at ? "Completed" : unlocked ? "Ready to study" : "Locked until the previous course is complete"}</span></span></div>
+            {(unlocked || step.completed_at) && <details className="mt-4 rounded-xl bg-cream/60 p-4">
+              <summary className="cursor-pointer font-bold text-terra">Open lesson and study materials</summary>
+              {material ? <CourseMaterial material={material} /> : <div className="mt-4"><p>Use a workspace to collect notes, files and exercises for this course. You can also ask Fenn to explain a topic.</p><Link href={`/app/workspaces?new=1&course=${path.id}`} className="mt-3 inline-block font-bold text-terra">Create a path workspace <PiArrowRightBold className="inline" /></Link></div>}
+              {!step.completed_at && material && <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-xl bg-white p-3 text-sm font-bold text-ink"><input type="checkbox" className="mt-1" checked={reviewed.has(step.id)} onChange={(e) => setReviewed((previous) => { const next = new Set(previous); if (e.target.checked) next.add(step.id); else next.delete(step.id); return next; })} /> I reviewed the official materials and tried the practice task.</label>}
+            </details>}
+            <div className="mt-4 flex flex-wrap items-center gap-3"><button className="rounded-xl border border-terra px-3 py-2 text-sm font-bold text-terra disabled:cursor-not-allowed disabled:opacity-40" disabled={busy || (step.completed_at ? !canUndo : !unlocked || (!!material && !reviewed.has(step.id)))} onClick={() => complete(step)}>{step.completed_at ? "Undo completion" : "Mark complete"}</button>{unlocked && !step.completed_at && material && !reviewed.has(step.id) && <span className="text-sm">Read and practice first, then tick the box above.</span>}</div>
+          </li>;
         })}</ol> : <p className="mt-5">No courses yet. Add the first course to start this path.</p>}
       </section>
       <section className="app-panel mt-7"><p className="app-eyebrow">After the path</p><h2>Certification exam</h2>{path.exam_name && path.exam_url ? <><p className="mt-2">Once you finish the courses, you can visit the official {path.exam_name} page to check eligibility, fees and exam booking. Finishing this path does not award a certification.</p>{steps.length > 0 && done === steps.length ? <a href={path.exam_url} target="_blank" rel="noopener noreferrer" className="sx-btn mt-4">View official {path.exam_name} exam <PiArrowRightBold /></a> : <p className="mt-4 font-bold text-terra">Complete all courses to reach the exam link.</p>}</> : <p className="mt-2">If you have a certification goal, check the official provider's requirements before booking an exam.</p>}</section>
@@ -42,6 +53,15 @@ export default function Course({ params }: { params: { id: string } }) {
     </>}
     {open && path && <AddCourse close={() => setOpen(false)} save={async (title, description) => { const step = await appData.addPathStep(path.id, steps.length + 1, title, description); setSteps((old) => [...old, step]); setOpen(false); }} />}
   </AppShell>;
+}
+
+function CourseMaterial({ material }: { material: LearningMaterial }) {
+  return <div className="mt-4 space-y-4 text-sm sm:text-base">
+    <div><h3 className="font-black text-ink">The lesson</h3><p className="mt-1">{material.overview}</p></div>
+    <div><h3 className="font-black text-ink">What to learn</h3><ul className="mt-2 list-disc space-y-1 pl-5">{material.learn.map((point) => <li key={point}>{point}</li>)}</ul></div>
+    <div><h3 className="font-black text-ink">Try it yourself</h3><p className="mt-1">{material.practice}</p></div>
+    <div><h3 className="font-black text-ink">Verified provider materials</h3><p className="mt-1">Read these resources on the provider's website:</p><ul className="mt-2 space-y-2">{material.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer" className="font-bold text-terra underline underline-offset-2">{source.label} ↗</a></li>)}</ul></div>
+  </div>;
 }
 
 function AddCourse({ close, save }: { close: () => void; save: (title: string, description: string) => Promise<void> }) {
