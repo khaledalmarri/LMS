@@ -38,7 +38,7 @@ export default function Login() {
           <p className="font-extrabold uppercase tracking-[0.14em] text-terra">Your learning space</p>
           <h1 className="font-display text-5xl font-black leading-[1.05] text-ink">Turn every subject into a clear path forward.</h1>
           <ul className="mt-8 grid gap-4 text-lg text-ink">
-            {["Organize courses and topics", "Build projects in focused workspaces", "Keep your files, flash cards and progress together"].map((item) => <li key={item} className="flex items-center gap-3"><PiCheckCircleDuotone className="h-6 w-6 text-terra" />{item}</li>)}
+            {["Follow paths with courses in order", "Build projects in focused workspaces", "Keep your files, flash cards and progress together"].map((item) => <li key={item} className="flex items-center gap-3"><PiCheckCircleDuotone className="h-6 w-6 text-terra" />{item}</li>)}
           </ul>
         </div>
         <Fenn pose="sitting" className="absolute bottom-0 right-5 w-52" decorative />
@@ -48,7 +48,7 @@ export default function Login() {
           <Link href="/" className="mb-9 inline-flex lg:hidden"><Logo size={40} /></Link>
           <p className="m-0 font-bold text-terra">Welcome to SkillX</p>
           <h2 className="mt-2 font-display text-4xl font-black text-ink">{mode === "signin" ? "Continue learning" : "Create your account"}</h2>
-          <p className="mt-2">{mode === "signin" ? "Sign in to open your courses and workspaces." : "Start organizing everything you want to learn."}</p>
+          <p className="mt-2">{mode === "signin" ? "Sign in to open your paths and workspaces." : "Start organizing everything you want to learn."}</p>
           <div className="mt-7 grid grid-cols-2 rounded-2xl bg-[#F3E2CA] p-1" role="tablist">
             <button className={`rounded-xl px-4 py-3 font-bold ${mode === "signin" ? "bg-white text-ink shadow-sm" : ""}`} onClick={() => { setMode("signin"); setError(""); }} role="tab" aria-selected={mode === "signin"}>Sign in</button>
             <button className={`rounded-xl px-4 py-3 font-bold ${mode === "signup" ? "bg-white text-ink shadow-sm" : ""}`} onClick={() => { setMode("signup"); setError(""); }} role="tab" aria-selected={mode === "signup"}>Create account</button>

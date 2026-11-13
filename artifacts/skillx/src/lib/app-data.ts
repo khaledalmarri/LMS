@@ -1,6 +1,7 @@
 import { rest, uploadWorkspaceFile, type SkillXUser } from "./supabase";
 
-export type Course = { id: string; owner_id: string; title: string; description: string; color: string; created_at: string };
+export type Course = { id: string; owner_id: string; title: string; description: string; color: string; exam_name: string | null; exam_url: string | null; created_at: string };
+export type PathStep = { id: string; owner_id: string; path_id: string; position: number; title: string; description: string; completed_at: string | null };
 export type Workspace = { id: string; owner_id: string; course_id: string | null; title: string; description: string; created_at: string };
 export type Folder = { id: string; owner_id: string; workspace_id: string; name: string; created_at: string };
 export type DocumentRow = { id: string; workspace_id: string; folder_id: string | null; name: string; mime_type: string; size_bytes: number; created_at: string };
@@ -11,8 +12,15 @@ const select = <T>(table: string, query = "") => rest<T[]>(`${table}?select=*${q
 export const appData = {
   courses: () => select<Course>("courses", "order=created_at.desc"),
   course: async (id: string) => (await select<Course>("courses", `id=eq.${encodeURIComponent(id)}&limit=1`))[0],
-  createCourse: (value: Pick<Course, "title" | "description" | "color">) => rest<Course[]>("courses", {
+  createCourse: (value: Pick<Course, "title" | "description" | "color"> & Partial<Pick<Course, "exam_name" | "exam_url">>) => rest<Course[]>("courses", {
     method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(value),
+  }).then((rows) => rows[0]),
+  pathSteps: (pathId: string) => select<PathStep>("path_steps", `path_id=eq.${encodeURIComponent(pathId)}&order=position.asc`),
+  addPathStep: (pathId: string, position: number, title: string, description = "") => rest<PathStep[]>("path_steps", {
+    method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ path_id: pathId, position, title, description }),
+  }).then((rows) => rows[0]),
+  completePathStep: (id: string, completed: boolean) => rest<PathStep[]>(`path_steps?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ completed_at: completed ? new Date().toISOString() : null }),
   }).then((rows) => rows[0]),
   workspaces: (courseId?: string) => select<Workspace>("workspaces", `${courseId ? `course_id=eq.${encodeURIComponent(courseId)}&` : ""}order=created_at.desc`),
   workspace: async (id: string) => (await select<Workspace>("workspaces", `id=eq.${encodeURIComponent(id)}&limit=1`))[0],

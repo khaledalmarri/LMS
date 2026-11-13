@@ -6,7 +6,7 @@ import { useAuth } from "./auth";
 
 const links = [
   { href: "/app", label: "Home", icon: PiHouseDuotone },
-  { href: "/app/courses", label: "Courses", icon: PiBooksDuotone },
+  { href: "/app/paths", label: "Paths", icon: PiBooksDuotone },
   { href: "/app/workspaces", label: "Workspaces", icon: PiFoldersDuotone },
   { href: "/app/settings", label: "Settings", icon: PiGearDuotone },
 ];

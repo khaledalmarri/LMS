@@ -17,18 +17,18 @@ export default function Dashboard() {
   return (
     <AppShell title={`Welcome, ${firstName}`} action={<PrimaryLink href="/app/workspaces?new=1">New workspace</PrimaryLink>}>
       <section className="app-hero-card">
-        <div><p className="app-eyebrow">Continue your path</p><h2>Your learning has a home now.</h2><p>Create a course for a subject, then use workspaces to organize projects, files and focused topics.</p></div>
+        <div><p className="app-eyebrow">Continue your path</p><h2>Your learning has a home now.</h2><p>Choose a role path, complete its courses in order and use workspaces for projects and files.</p></div>
         <Link href="/?ask=fenn" className="sx-btn whitespace-nowrap"><PiSparkleDuotone /> Ask Fenn</Link>
       </section>
       {state === "loading" ? <LoadingState label="Preparing your dashboard…" /> : state === "error" ? <ErrorState message="Your learning space could not load. Make sure the Supabase learning tables are installed." retry={load} /> : <>
         <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Metric icon={<PiBooksDuotone />} label="Courses" value={courses.length} href="/app/courses" />
+          <Metric icon={<PiBooksDuotone />} label="Paths" value={courses.length} href="/app/paths" />
           <Metric icon={<PiFoldersDuotone />} label="Workspaces" value={workspaces.length} href="/app/workspaces" />
           <Metric icon={<PiClockDuotone />} label="Recent spaces" value={Math.min(workspaces.length, 3)} href="/app/workspaces" />
           <Metric icon={<PiSparkleDuotone />} label="Ask Fenn" value="Ready" href="/?ask=fenn" />
         </section>
         <section className="mt-9 grid gap-7 xl:grid-cols-2">
-          <Recent title="My courses" href="/app/courses" empty="Create a course for the subject you want to learn." items={courses.slice(0, 3).map((c) => ({ id: c.id, title: c.title, body: c.description || "Ready for lessons and workspaces", href: `/app/courses/${c.id}`, color: c.color }))} />
+          <Recent title="My paths" href="/app/paths" empty="Choose a role path to get started." items={courses.slice(0, 3).map((c) => ({ id: c.id, title: c.title, body: c.description || "Ready for courses and workspaces", href: `/app/paths/${c.id}`, color: c.color }))} />
           <Recent title="My workspaces" href="/app/workspaces" empty="Create a workspace for a project or specific topic." items={workspaces.slice(0, 3).map((w) => ({ id: w.id, title: w.title, body: w.description || "Add folders and learning files", href: `/app/workspaces/${w.id}`, color: "#7E9A6E" }))} />
         </section>
       </>}

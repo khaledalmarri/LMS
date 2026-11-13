@@ -33,8 +33,10 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/login" component={Login} />
         <Route path="/app"><AppGuard><Dashboard /></AppGuard></Route>
-        <Route path="/app/courses"><AppGuard><Courses /></AppGuard></Route>
-        <Route path="/app/courses/:id">{(params) => <AppGuard><Course params={params} /></AppGuard>}</Route>
+        <Route path="/app/paths"><AppGuard><Courses /></AppGuard></Route>
+        <Route path="/app/paths/:id">{(params) => <AppGuard><Course params={params} /></AppGuard>}</Route>
+        <Route path="/app/courses"><Redirect to="/app/paths" replace /></Route>
+        <Route path="/app/courses/:id">{(params) => <Redirect to={`/app/paths/${params.id}`} replace />}</Route>
         <Route path="/app/workspaces"><AppGuard><Workspaces /></AppGuard></Route>
         <Route path="/app/workspaces/:id">{(params) => <AppGuard><Workspace params={params} /></AppGuard>}</Route>
         <Route path="/app/settings"><AppGuard><Settings /></AppGuard></Route>
