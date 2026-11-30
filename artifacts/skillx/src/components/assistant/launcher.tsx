@@ -26,7 +26,7 @@ export function AssistantLauncher() {
   }, []);
 
   useEffect(() => {
-    if (location.startsWith("/admin") || location.startsWith("/app") || location.startsWith("/login")) return;
+    if (location.startsWith("/admin") || location.startsWith("/login")) return;
     const params = new URLSearchParams(search);
     if (params.get("ask") !== "fenn") return;
     setMounted(true);
@@ -36,7 +36,7 @@ export function AssistantLauncher() {
     window.history.replaceState(window.history.state, "", `${location}${query ? `?${query}` : ""}${window.location.hash}`);
   }, [location, search]);
 
-  if (location.startsWith("/admin") || location.startsWith("/app") || location.startsWith("/login")) return null;
+  if (location.startsWith("/admin") || location.startsWith("/login")) return null;
 
   const LoadFailed = ({ resetError }: ErrorFallbackProps) => (
     open ? (

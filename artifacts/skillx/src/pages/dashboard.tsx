@@ -18,14 +18,14 @@ export default function Dashboard() {
     <AppShell title={`Welcome, ${firstName}`} action={<PrimaryLink href="/app/workspaces?new=1">New workspace</PrimaryLink>}>
       <section className="app-hero-card">
         <div><p className="app-eyebrow">Continue your path</p><h2>Your learning has a home now.</h2><p>Choose a role path, complete its courses in order and use workspaces for projects and files.</p></div>
-        <Link href="/?ask=fenn" className="sx-btn whitespace-nowrap"><PiSparkleDuotone /> Ask Fenn</Link>
+        <Link href="/app?ask=fenn" className="sx-btn whitespace-nowrap"><PiSparkleDuotone /> Ask Fenn</Link>
       </section>
       {state === "loading" ? <LoadingState label="Preparing your dashboard…" /> : state === "error" ? <ErrorState message="Your learning space could not load. Make sure the Supabase learning tables are installed." retry={load} /> : <>
         <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Metric icon={<PiBooksDuotone />} label="Paths" value={courses.length} href="/app/paths" />
           <Metric icon={<PiFoldersDuotone />} label="Workspaces" value={workspaces.length} href="/app/workspaces" />
           <Metric icon={<PiClockDuotone />} label="Recent spaces" value={Math.min(workspaces.length, 3)} href="/app/workspaces" />
-          <Metric icon={<PiSparkleDuotone />} label="Ask Fenn" value="Ready" href="/?ask=fenn" />
+          <Metric icon={<PiSparkleDuotone />} label="Ask Fenn" value="Ready" href="/app?ask=fenn" />
         </section>
         <section className="mt-9 grid gap-7 xl:grid-cols-2">
           <Recent title="My paths" href="/app/paths" empty="Choose a role path to get started." items={courses.slice(0, 3).map((c) => ({ id: c.id, title: c.title, body: c.description || "Ready for courses and workspaces", href: `/app/paths/${c.id}`, color: c.color }))} />
