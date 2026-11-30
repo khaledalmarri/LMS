@@ -3,7 +3,7 @@
  * Each part of the document (same chunks as summarizing) gets a few
  * question/answer cards that cite their page, slide or section. Cards are parsed from a
  * simple "Q: / A:" text format, which small models follow far more reliably
- * than JSON, then cleaned and de-duplicated. Nothing is stored.
+ * than JSON, then cleaned and de-duplicated. Workspace decks are saved separately.
  */
 import type { ChatMessage } from "./protocol";
 import type { StudyDoc } from "./documents";

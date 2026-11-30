@@ -732,7 +732,7 @@ function SetupCard({ engine, gpu, choice, setChoice, cached, onStart, onCancel, 
       <p className="m-0 mt-1">I can summarize a <strong className="text-ink">PDF, Word (.docx), PowerPoint or text file</strong> you attach, turn it into flash cards, answer questions about it, and tell you about SkillX.</p>
       <p className="m-0 mt-3 flex gap-2 rounded-xl bg-cream px-3 py-2 text-[15px]">
         <PiLockKeyDuotone className="mt-0.5 h-5 w-5 shrink-0 text-terra" aria-hidden="true" />
-        <span>I run entirely in your browser. Your files and messages never leave this device.</span>
+        <span>Fenn runs in your browser. Chat attachments and messages stay on this device. Files saved to a workspace are stored in your private cloud workspace.</span>
       </p>
 
       {error && (
