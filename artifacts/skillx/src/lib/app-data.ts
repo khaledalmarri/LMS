@@ -1,4 +1,4 @@
-import { rest, uploadWorkspaceFile, downloadWorkspaceFile, type SkillXUser } from "./supabase";
+import { rest, uploadWorkspaceFile, downloadWorkspaceFile, deleteWorkspaceFile, type SkillXUser } from "./supabase";
 
 export type Course = { id: string; owner_id: string; title: string; description: string; color: string; exam_name: string | null; exam_url: string | null; created_at: string };
 export type PathStep = { id: string; owner_id: string; path_id: string; position: number; title: string; description: string; completed_at: string | null };
@@ -33,6 +33,13 @@ export const appData = {
   }).then((rows) => rows[0]),
   documents: (workspaceId: string) => select<DocumentRow>("documents", `workspace_id=eq.${encodeURIComponent(workspaceId)}&order=created_at.desc`),
   download: (doc: DocumentRow) => downloadWorkspaceFile(doc.storage_path, doc.name, doc.mime_type),
+  deleteDocument: async (doc: DocumentRow) => {
+    await deleteWorkspaceFile(doc.storage_path);
+    const deleted = await rest<DocumentRow[]>(`documents?id=eq.${encodeURIComponent(doc.id)}&workspace_id=eq.${encodeURIComponent(doc.workspace_id)}&select=id`, {
+      method: "DELETE", headers: { Prefer: "return=representation" },
+    });
+    if (deleted.length !== 1) throw new Error("The file record could not be removed. Please try again.");
+  },
   upload: async (user: SkillXUser, workspaceId: string, folderId: string | null, file: File) => {
     const mimeTypes: Record<string, string> = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", txt: "text/plain", md: "text/markdown" };
     const mimeType = mimeTypes[file.name.split(".").pop()?.toLowerCase() || ""];

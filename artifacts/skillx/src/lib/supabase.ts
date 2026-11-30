@@ -185,3 +185,20 @@ export async function downloadWorkspaceFile(path: string, name: string, mimeType
   if (blob.size > 52428800) throw new SupabaseError("Files must be 50 MB or smaller.");
   return new File([blob], name, { type: mimeType || blob.type });
 }
+
+export async function deleteWorkspaceFile(path: string): Promise<void> {
+  const session = await currentSession();
+  if (!session) throw new SupabaseError("Please sign in again.", 401);
+  if (!path.startsWith(`${session.user.id}/`)) throw new SupabaseError("This file does not belong to your workspace.", 403);
+  const { supabaseUrl, supabasePublishableKey } = await config();
+  const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+  const response = await fetch(`${supabaseUrl}/storage/v1/object/learning-files/${encodedPath}`, {
+    method: "DELETE",
+    headers: { apikey: supabasePublishableKey, Authorization: `Bearer ${session.access_token}` },
+  });
+  // A missing object may be left by an interrupted prior attempt. The database
+  // row can still be removed when the user retries.
+  if (!response.ok && response.status !== 404) {
+    throw new SupabaseError("Could not delete the stored file. Please try again.", response.status);
+  }
+}

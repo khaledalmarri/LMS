@@ -1,7 +1,7 @@
 import { studyWorkspaceFile } from "@/lib/assistant/workspace-study";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "wouter";
-import { PiArrowLeftBold, PiFilePdfDuotone, PiFolderDuotone, PiFoldersDuotone, PiPaperclipBold, PiPlusBold, PiSparkleDuotone, PiXBold } from "react-icons/pi";
+import { PiArrowLeftBold, PiFilePdfDuotone, PiFolderDuotone, PiFoldersDuotone, PiPaperclipBold, PiPlusBold, PiSparkleDuotone, PiTrashBold, PiXBold } from "react-icons/pi";
 import { AppShell } from "@/components/app/shell";
 import { useAuth } from "@/components/app/auth";
 import { ErrorState, LoadingState } from "@/components/app/states";
@@ -10,6 +10,16 @@ import { appData, type DocumentRow, type Folder, type Workspace as WorkspaceType
 export default function Workspace({ params }: { params: { id: string } }) {
   const { session } = useAuth(); const input = useRef<HTMLInputElement>(null); const [space, setSpace] = useState<WorkspaceType>(); const [folders, setFolders] = useState<Folder[]>([]); const [docs, setDocs] = useState<DocumentRow[]>([]); const [selected, setSelected] = useState<string | null>(null); const [folderOpen, setFolderOpen] = useState(false); const [uploading, setUploading] = useState(false); const [error, setError] = useState("");
   const [studying, setStudying] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const remove = async (doc: DocumentRow) => {
+    if (!window.confirm(`Permanently delete “${doc.name}” from this workspace? This removes this copy and cannot be undone.`)) return;
+    setDeleting(doc.id); setError("");
+    try {
+      await appData.deleteDocument(doc);
+      setDocs((old) => old.filter((item) => item.id !== doc.id));
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not delete this file."); }
+    finally { setDeleting(null); }
+  };
   const study = async (doc: DocumentRow, intent: "summary" | "cards") => {
     setStudying(doc.id); setError("");
     try { studyWorkspaceFile(await appData.download(doc), intent); }
@@ -28,7 +38,7 @@ export default function Workspace({ params }: { params: { id: string } }) {
       {error && <p className="app-error mt-5" role="alert">{error}</p>}
       <div className="mt-7 grid gap-7 xl:grid-cols-[300px_1fr]">
         <aside className="app-panel self-start"><div className="flex items-center justify-between"><h2 className="!text-xl">Folders</h2><button className="app-icon-button" onClick={() => setFolderOpen(true)} aria-label="New folder"><PiPlusBold /></button></div><button onClick={() => setSelected(null)} className={`app-folder-row ${selected === null ? "is-active" : ""}`}><PiFoldersDuotone /> All files <span>{docs.length}</span></button>{folders.map((folder) => <button key={folder.id} onClick={() => setSelected(folder.id)} className={`app-folder-row ${selected === folder.id ? "is-active" : ""}`}><PiFolderDuotone /> <span className="truncate">{folder.name}</span><span>{docs.filter((d) => d.folder_id === folder.id).length}</span></button>)}</aside>
-        <section className="app-panel"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="app-eyebrow">Files</p><h2>{selected ? folders.find((f) => f.id === selected)?.name : "All workspace files"}</h2></div><button className="sx-ghost" onClick={() => input.current?.click()}><PiPaperclipBold /> Upload</button></div><div className="mt-5 grid gap-3">{docs.filter((d) => !selected || d.folder_id === selected).map((doc) => <div key={doc.id} className="app-file-row flex-wrap"><span><PiFilePdfDuotone /></span><div className="min-w-0"><strong className="block truncate text-ink">{doc.name}</strong><small>{formatBytes(doc.size_bytes)} · {new Date(doc.created_at).toLocaleDateString()}</small></div><div className="ml-auto flex flex-wrap gap-2"><button type="button" className="sx-ghost" disabled={!!studying} onClick={() => void study(doc, "summary")} aria-label={`Summarize ${doc.name}`}>{studying === doc.id ? "Opening…" : "Summarize"}</button><button type="button" className="sx-ghost" disabled={!!studying} onClick={() => void study(doc, "cards")} aria-label={`Make flashcards from ${doc.name}`}>Make flashcards</button></div></div>)}{!docs.filter((d) => !selected || d.folder_id === selected).length && <div className="rounded-2xl border-2 border-dashed border-[#DFC5A5] p-10 text-center"><PiPaperclipBold className="mx-auto h-8 w-8 text-terra" /><h3 className="mt-3 text-xl font-black text-ink">Add learning material</h3><p>Upload a PDF, Word (.docx), PowerPoint (.pptx) or text file, then choose Summarize or Make flashcards.</p><button className="sx-btn mt-3" onClick={() => input.current?.click()}>Choose a file</button></div>}</div></section>
+        <section className="app-panel"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="app-eyebrow">Files</p><h2>{selected ? folders.find((f) => f.id === selected)?.name : "All workspace files"}</h2></div><button className="sx-ghost" onClick={() => input.current?.click()}><PiPaperclipBold /> Upload</button></div><div className="mt-5 grid gap-3">{docs.filter((d) => !selected || d.folder_id === selected).map((doc) => <div key={doc.id} className="app-file-row flex-wrap"><span><PiFilePdfDuotone /></span><div className="min-w-0"><strong className="block truncate text-ink">{doc.name}</strong><small>{formatBytes(doc.size_bytes)} · {new Date(doc.created_at).toLocaleDateString()}</small></div><div className="ml-auto flex flex-wrap gap-2"><button type="button" className="sx-ghost" disabled={!!studying || !!deleting} onClick={() => void study(doc, "summary")} aria-label={`Summarize ${doc.name}`}>{studying === doc.id ? "Opening…" : "Summarize"}</button><button type="button" className="sx-ghost" disabled={!!studying || !!deleting} onClick={() => void study(doc, "cards")} aria-label={`Make flashcards from ${doc.name}`}>Make flashcards</button><button type="button" className="sx-ghost" disabled={!!studying || !!deleting} onClick={() => void remove(doc)} aria-label={`Delete ${doc.name}`}><PiTrashBold aria-hidden="true" /> {deleting === doc.id ? "Deleting…" : "Delete"}</button></div></div>)}{!docs.filter((d) => !selected || d.folder_id === selected).length && <div className="rounded-2xl border-2 border-dashed border-[#DFC5A5] p-10 text-center"><PiPaperclipBold className="mx-auto h-8 w-8 text-terra" /><h3 className="mt-3 text-xl font-black text-ink">Add learning material</h3><p>Upload a PDF, Word (.docx), PowerPoint (.pptx) or text file, then choose Summarize or Make flashcards.</p><button className="sx-btn mt-3" onClick={() => input.current?.click()}>Choose a file</button></div>}</div></section>
       </div>
       {folderOpen && <FolderModal workspaceId={params.id} close={() => setFolderOpen(false)} saved={(folder) => { setFolders((old) => [...old, folder]); setSelected(folder.id); setFolderOpen(false); }} />}
     </>}
