@@ -29,7 +29,13 @@ Before releasing role paths, verify `20261112_learning_workspace.sql` then `2026
 
 The public homepage returned HTTP 200 and `/api/public-config` returned the expected public Supabase configuration. These checks do not verify sign-in, storage permissions, AI generation, or all API routes.
 
-Account reads for `khaledalmarris-projects/project-1941o` returned 403, including after reported consent approval. Production commit, environment-variable coverage, deployment logs and domain configuration remain unverified. No Vercel settings or deployments were changed.
+Account access succeeded after the Vercel connection completed. Production is READY at main commit `1196e02809198a0973ba97985ddcf2cce063ed28`. The reviewed code preview is READY at `bad15c23a2ed009dd05d46613fbab4d1b0fe3aed`. The five most recent deployments were READY.
+
+Environment metadata confirms `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DATABASE_URL`, `ADMIN_KEY`, and `DATABASE_PROVIDER` cover both Production and Preview. Values were not decrypted; presence does not prove correctness or database isolation. The old cloud-study endpoint's `OPENAI_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `STUDY_RATE_LIMIT_SECRET` are absent. These are not needed for on-device Ask Fenn; do not enable the retired cloud flow merely to fill every example variable.
+
+The production error/fatal runtime-log query returned no entries in the recent 30-minute window. This is not proof that all user journeys work. Vercel marks all three project domains verified: `project-1941o.vercel.app`, `www.rahhal.news`, and `rahhal.news` (redirects to www). The Rahhal domains are attached to this SkillX deployment; confirm that this cross-brand routing is intentional before changing it.
+
+The project dashboard still labels the framework Next.js, while repository `vercel.json` explicitly overrides the framework and supplies the Vite/API build. Both deployment builds succeed; no speculative dashboard change was made. No production promotion, environment-variable change or domain change was performed.
 
 ## Changes made in this review
 
