@@ -29,7 +29,7 @@ export default function Workspace({ params }: { params: { id: string } }) {
     setDeleting(doc.id); setError("");
     try {
       await appData.deleteDocument(doc);
-      if (session) await studyProgress.remove(session.user.id, doc.id).catch(() => { /* The cloud file is already deleted. */ });
+      if (session) await studyProgress.remove(session.user.id, doc.id).catch(() => setError("File deleted, but this browser could not remove its saved study data. Clear SkillX site data in your browser to remove it."));
       setDocs((old) => old.filter((item) => item.id !== doc.id));
       if (activeDoc === doc.id) setActiveDoc(null);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not delete this file."); }
