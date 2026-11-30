@@ -14,6 +14,7 @@ const Course = lazy(() => import('@/pages/course'));
 const Workspaces = lazy(() => import('@/pages/workspaces'));
 const Workspace = lazy(() => import('@/pages/workspace'));
 const Settings = lazy(() => import('@/pages/settings'));
+const Review = lazy(() => import('@/pages/review'));
 import {
   Redirect,
   Route,
@@ -33,11 +34,14 @@ function Router() {
         <Route path="/" component={Home} />
         <Route path="/login" component={Login} />
         <Route path="/app"><AppGuard><Dashboard /></AppGuard></Route>
-        <Route path="/app/courses"><AppGuard><Courses /></AppGuard></Route>
-        <Route path="/app/courses/:id">{(params) => <AppGuard><Course params={params} /></AppGuard>}</Route>
+        <Route path="/app/paths"><AppGuard><Courses /></AppGuard></Route>
+        <Route path="/app/paths/:id">{(params) => <AppGuard><Course params={params} /></AppGuard>}</Route>
+        <Route path="/app/courses"><Redirect to="/app/paths" replace /></Route>
+        <Route path="/app/courses/:id">{(params) => <Redirect to={`/app/paths/${params.id}`} replace />}</Route>
         <Route path="/app/workspaces"><AppGuard><Workspaces /></AppGuard></Route>
         <Route path="/app/workspaces/:id">{(params) => <AppGuard><Workspace params={params} /></AppGuard>}</Route>
         <Route path="/app/settings"><AppGuard><Settings /></AppGuard></Route>
+        <Route path="/app/review"><AppGuard><Review /></AppGuard></Route>
         <Route path="/admin" component={Admin} />
         <Route path="/study"><Redirect to="/?ask=fenn" replace /></Route>
         <Route component={NotFound} />

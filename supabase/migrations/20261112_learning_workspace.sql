@@ -74,7 +74,7 @@ drop policy if exists "documents own rows" on public.documents;
 create policy "documents own rows" on public.documents for all using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('learning-files', 'learning-files', false, 52428800, array['application/pdf','application/vnd.openxmlformats-officedocument.presentationml.presentation','text/plain','text/markdown'])
+values ('learning-files', 'learning-files', false, 52428800, array['application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/pdf','application/vnd.openxmlformats-officedocument.presentationml.presentation','text/plain','text/markdown'])
 on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
 
 drop policy if exists "users upload own learning files" on storage.objects;

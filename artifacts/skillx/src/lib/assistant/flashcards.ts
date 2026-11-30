@@ -1,9 +1,9 @@
 /**
- * Turns an attached PDF or PowerPoint into study flash cards, on the device.
+ * Turns an attached study file into study flash cards, on the device.
  * Each part of the document (same chunks as summarizing) gets a few
- * question/answer cards that cite their page or slide. Cards are parsed from a
+ * question/answer cards that cite their page, slide or section. Cards are parsed from a
  * simple "Q: / A:" text format, which small models follow far more reliably
- * than JSON, then cleaned and de-duplicated. Nothing is stored.
+ * than JSON, then cleaned and de-duplicated. Workspace decks are saved separately.
  */
 import type { ChatMessage } from "./protocol";
 import type { StudyDoc } from "./documents";
@@ -69,7 +69,7 @@ export function cardPrompt(doc: StudyDoc, chunk: Chunk, count: number): ChatMess
 const LABEL = /^\s*(?:[-*•]\s*)?(?:\d+[.)]\s*)?(?:\*\*|__)?\s*(q|question|front|term|a|answer|back|definition|س|سؤال|السؤال|ج|جواب|الجواب)\s*\d*\s*(?:\*\*|__)?\s*[:：]\s*(?:\*\*|__)?\s*(.*)$/iu;
 const FRONT_LABELS = new Set(["q", "question", "front", "term", "س", "سؤال", "السؤال"]);
 const INLINE_ANSWER = /\s+(?:\*\*|__)?(?:a|answer|ج)\s*(?:\*\*|__)?\s*[:：]\s*(?:\*\*|__)?\s*/iu;
-const REF = /\s*[([]\s*(?:p{1,2}\.?|pages?|slides?|ص\.?|صفحة|الصفحة|شريحة|الشريحة)\s*(\d{1,4})(?:\s*(?:-|–|to)\s*(\d{1,4}))?\s*[)\]]\.?/giu;
+const REF = /\s*[([]\s*(?:p{1,2}\.?|pages?|slides?|sections?|ص\.?|صفحة|الصفحة|شريحة|الشريحة)\s*(\d{1,4})(?:\s*(?:-|–|to)\s*(\d{1,4}))?\s*[)\]]\.?/giu;
 
 function tidy(text: string, max: number) {
   let t = text.replace(/\*\*|__|`/g, "").replace(/\s+/g, " ").trim().replace(/^["“'«]+|["”'»]+$/g, "").trim();

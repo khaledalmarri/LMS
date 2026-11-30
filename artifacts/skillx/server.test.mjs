@@ -9,12 +9,12 @@ test("production routes return real status codes and video ranges", async () => 
   if (!server.listening) await once(server, "listening");
   const base = `http://127.0.0.1:${server.address().port}`;
   try {
-    for (const path of ["/", "/admin", "/study", "/study/"]) {
+    for (const path of ["/", "/admin", "/study", "/study/", "/login", "/app", "/app/paths", "/app/paths/test-id", "/app/courses/test-id", "/app/workspaces", "/app/workspaces/test-id", "/app/settings"]) {
       const res = await fetch(base + path);
       assert.equal(res.status, 200);
       assert.match(await res.text(), /id="root"/);
     }
-    for (const path of ["/does-not-exist", "/missing/nested/page"]) {
+    for (const path of ["/does-not-exist", "/missing/nested/page", "/app/missing", "/app/paths/id/missing"]) {
       const res = await fetch(base + path);
       assert.equal(res.status, 404);
       assert.equal(res.headers.get("x-robots-tag"), "noindex");

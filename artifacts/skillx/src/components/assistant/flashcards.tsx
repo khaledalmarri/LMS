@@ -28,9 +28,10 @@ const contain = (event: DragEvent) => { event.preventDefault(); event.stopPropag
  * the arrow keys or a swipe, sort cards into "Got it" and "Still learning", then
  * review the ones still being learned.
  */
-export function FlashcardDeck({ deck, open, onOpenChange }: { deck: Deck; open: boolean; onOpenChange: (open: boolean) => void }) {
-  const allIds = useMemo(() => deck.cards.map((c) => c.id), [deck]);
-  const byId = useMemo(() => new Map(deck.cards.map((c) => [c.id, c])), [deck]);
+export function FlashcardDeck({ deck, open, onOpenChange, onMark, onSource }: { deck: Deck; open: boolean; onOpenChange: (open: boolean) => void; onMark?: (cardId: number, result: Mark) => void; onSource?: (from: number, to: number) => void }) {
+  const cardIds = deck.cards.map((card) => card.id).join(",");
+  const allIds = useMemo(() => cardIds.split(",").filter(Boolean).map(Number), [cardIds]);
+  const byId = useMemo(() => new Map(deck.cards.map((c) => [c.id, c])), [deck.cards]);
   const [order, setOrder] = useState<number[]>(allIds);
   const [pos, setPos] = useState(0);
   const [flipped, setFlipped] = useState(false);
@@ -68,8 +69,9 @@ export function FlashcardDeck({ deck, open, onOpenChange }: { deck: Deck; open: 
   const mark = useCallback((value: Mark) => {
     if (!card) return;
     setMarks((m) => ({ ...m, [card.id]: value }));
+    onMark?.(card.id, value);
     go(pos + 1);
-  }, [card, go, pos]);
+  }, [card, go, pos, onMark]);
 
   const startRound = useCallback((ids: number[], kind: "all" | "review") => {
     setOrder(isShuffled ? shuffled(ids) : ids);
@@ -236,6 +238,7 @@ export function FlashcardDeck({ deck, open, onOpenChange }: { deck: Deck; open: 
                   <PiCaretRightBold className="h-5 w-5" aria-hidden="true" />
                 </button>
               </div>
+              {onSource && flipped && <button type="button" className="mx-auto mt-3 block text-sm font-bold text-terra underline underline-offset-2" onClick={() => onSource(card.from, card.to)}>Open source {card.from === card.to ? sectionLabel(deck, card.from) : `${card.from}–${card.to}`}</button>}
             </div>
           ) : (
             <div className="fc-body fc-done" data-testid="flashcards-finished">

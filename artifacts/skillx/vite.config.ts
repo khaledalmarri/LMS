@@ -38,7 +38,7 @@ export default defineConfig({
         server.middlewares.use(async (req, res, next) => {
           if (!req.headers.accept?.includes("text/html")) return next();
           const pathname = new URL(req.url || "/", "http://localhost").pathname;
-          if (["/", "/admin", "/admin/", "/study", "/study/"].includes(pathname) || pathname.startsWith("/@")) return next();
+          if (["/", "/admin", "/admin/", "/study", "/study/"].includes(pathname) || /^\/(?:login|app(?:\/(?:settings|(?:paths|courses|workspaces)(?:\/[^/]+)?))?)\/?$/.test(pathname) || pathname.startsWith("/@")) return next();
           const publicFile = path.resolve(import.meta.dirname, "public", `.${pathname}`);
           if (publicFile.startsWith(path.resolve(import.meta.dirname, "public") + path.sep) &&
               (await stat(publicFile).catch(() => null))?.isFile()) return next();
