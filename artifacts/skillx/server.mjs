@@ -10,6 +10,7 @@ const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
   ".jpg": "image/jpeg", ".ico": "image/x-icon", ".mp4": "video/mp4", ".webm": "video/webm",
   ".woff2": "font/woff2", ".txt": "text/plain", ".xml": "application/xml" };
 const known = new Set(["/", "/admin", "/admin/", "/study", "/study/"]);
+const learningPage = /^\/(?:login|app(?:\/(?:settings|(?:paths|courses|workspaces)(?:\/[^/]+)?))?)\/?$/;
 
 export const server = createServer(async (req, res) => {
   if (req.method !== "GET" && req.method !== "HEAD") {
@@ -25,7 +26,7 @@ export const server = createServer(async (req, res) => {
   let status = 200;
   let info = await stat(file).catch(() => null);
   if (!info?.isFile()) {
-    status = known.has(pathname) ? 200 : 404;
+    status = known.has(pathname) || learningPage.test(pathname) ? 200 : 404;
     // The SPA renders its friendly NotFound component at the original URL.
     file = resolve(root, "index.html");
     info = await stat(file).catch(() => null);

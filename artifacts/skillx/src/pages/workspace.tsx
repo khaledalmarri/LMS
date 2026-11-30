@@ -14,6 +14,7 @@ export default function Workspace({ params }: { params: { id: string } }) {
   return <AppShell title={space?.title || "Workspace"} action={<button className="sx-btn !min-h-11 !px-4 !py-2" disabled={uploading} onClick={() => input.current?.click()}><PiPaperclipBold />{uploading ? "Uploading…" : "Add file"}</button>}>
     <input ref={input} type="file" hidden accept=".pdf,.pptx,.txt,.md,application/pdf,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain" onChange={(e) => void upload(e.target.files?.[0])} />
     <Link href="/app/workspaces" className="mb-5 inline-flex items-center gap-2 font-bold text-terra"><PiArrowLeftBold /> All workspaces</Link>
+    <p className="mb-5 text-sm text-ink">Files added here are uploaded to your private cloud workspace in Supabase. For on-device study without uploading your file, use Ask Fenn.</p>
     {error && !space ? <ErrorState message={error} retry={() => void load()} /> : !space ? <LoadingState label="Opening workspace…" /> : <>
       <section className="app-workspace-head"><span><PiFoldersDuotone /></span><div><p className="app-eyebrow">Workspace</p><h2>{space.title}</h2><p>{space.description || "Organize this topic into folders and learning files."}</p></div><Link href="/?ask=fenn" className="sx-ghost ml-auto"><PiSparkleDuotone /> Ask Fenn</Link></section>
       {error && <p className="app-error mt-5" role="alert">{error}</p>}
