@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { PiBooksDuotone, PiFoldersDuotone, PiGearDuotone, PiHouseDuotone, PiListBold, PiPlusBold, PiSignOutBold, PiXBold } from "react-icons/pi";
+import { PiBooksDuotone, PiCardsDuotone, PiFoldersDuotone, PiGearDuotone, PiHouseDuotone, PiListBold, PiPlusBold, PiSignOutBold, PiXBold } from "react-icons/pi";
 import { Logo } from "@/components/brand";
 import { useAuth } from "./auth";
 
@@ -8,6 +8,7 @@ const links = [
   { href: "/app", label: "Home", icon: PiHouseDuotone },
   { href: "/app/paths", label: "Paths", icon: PiBooksDuotone },
   { href: "/app/workspaces", label: "Workspaces", icon: PiFoldersDuotone },
+  { href: "/app/review", label: "Review today", icon: PiCardsDuotone },
   { href: "/app/settings", label: "Settings", icon: PiGearDuotone },
 ];
 

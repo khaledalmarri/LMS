@@ -2,14 +2,19 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "wouter";
 import { PiArrowLeftBold, PiArrowRightBold, PiBooksDuotone, PiCheckCircleDuotone, PiFoldersDuotone, PiPlusBold, PiXBold } from "react-icons/pi";
 import { AppShell } from "@/components/app/shell";
+import { useAuth } from "@/components/app/auth";
 import { ErrorState, LoadingState } from "@/components/app/states";
 import { appData, type Course as Path, type PathStep, type Workspace } from "@/lib/app-data";
 import { learningMaterial, type LearningMaterial } from "@/lib/learning-materials";
+import { STUDY_CHANGED, studyProgress, type SavedStudy } from "@/lib/assistant/study-progress";
 
 export default function Course({ params }: { params: { id: string } }) {
+  const { session } = useAuth();
   const [path, setPath] = useState<Path>(); const [spaces, setSpaces] = useState<Workspace[]>([]); const [steps, setSteps] = useState<PathStep[]>([]);
   const [loading, setLoading] = useState(true); const [error, setError] = useState(""); const [open, setOpen] = useState(false); const [busy, setBusy] = useState(false);
   const [reviewed, setReviewed] = useState<Set<string>>(() => new Set());
+  const [studies, setStudies] = useState<SavedStudy[]>([]);
+  useEffect(() => { if (!session) return; let mounted = true; const refresh = () => { void studyProgress.list(session.user.id).then((rows) => { if (mounted) setStudies(rows); }).catch(() => {}); }; refresh(); window.addEventListener(STUDY_CHANGED, refresh); return () => { mounted = false; window.removeEventListener(STUDY_CHANGED, refresh); }; }, [session?.user.id]);
   const load = () => {
     setLoading(true); setError("");
     Promise.all([appData.course(params.id), appData.workspaces(params.id), appData.pathSteps(params.id)])
@@ -26,10 +31,16 @@ export default function Course({ params }: { params: { id: string } }) {
     finally { setBusy(false); }
   };
   const done = steps.filter((step) => !!step.completed_at).length;
+  const pathStudies = studies.filter((item) => spaces.some((space) => space.id === item.workspaceId));
+  const studiedFiles = pathStudies.filter((item) => !!item.summary || !!item.deck).length;
+  const reviewedCards = pathStudies.reduce((total, item) => total + Object.keys(item.reviews).length, 0);
+  const practice = pathStudies.reduce((total, item) => total + (item.practiceCount ?? 0), 0);
+  const studyHref = spaces[0] ? `/app/workspaces/${spaces[0].id}` : `/app/workspaces?new=1&course=${params.id}`;
   return <AppShell title={path?.title || "Path"} action={<Link href={`/app/workspaces?new=1&course=${params.id}`} className="sx-btn !min-h-11 !px-4 !py-2"><PiPlusBold /> Workspace</Link>}>
     <Link href="/app/paths" className="mb-5 inline-flex items-center gap-2 font-bold text-terra"><PiArrowLeftBold /> All paths</Link>
     {loading ? <LoadingState label="Opening path…" /> : !path ? <ErrorState message={error || "Path not found."} retry={load} /> : <>
       <section className="app-course-banner" style={{ borderColor: path.color }}><span style={{ background: path.color }}><PiBooksDuotone /></span><div><p className="app-eyebrow">Learning path</p><h2>{path.title}</h2><p>{path.description || "Your personal learning path."}</p></div></section>
+      <section className="app-panel mt-7"><p className="app-eyebrow">Put this path into practice</p><h2>Your study plan</h2><p className="mt-2 text-sm">Use files in this path’s workspaces. Study progress is saved in this browser on this device.</p><div className="mt-5 grid gap-3 md:grid-cols-3"><StudyTask title="Study a file" progress={`${studiedFiles} file${studiedFiles === 1 ? "" : "s"} studied`} done={studiedFiles > 0} href={studyHref} action="Open workspace" /><StudyTask title="Review 10 cards" progress={`${Math.min(reviewedCards, 10)} of 10 cards reviewed`} done={reviewedCards >= 10} href="/app/review" action="Review today" /><StudyTask title="Try a quick quiz" progress={`${practice} question${practice === 1 ? "" : "s"} answered`} done={practice > 0} href={studyHref} action="Practice in workspace" /></div></section>
       {error && <p className="app-error mt-5">{error}</p>}
       <section className="app-panel mt-8">
         <div className="flex flex-wrap items-center justify-between gap-4"><div><p className="app-eyebrow">Learn in order</p><h2>Courses in this path</h2><p>{done} of {steps.length} completed. Complete each course to unlock the next.</p></div><button onClick={() => setOpen(true)} className="font-bold text-terra"><PiPlusBold className="inline" /> Add course</button></div>
@@ -62,6 +73,10 @@ function CourseMaterial({ material }: { material: LearningMaterial }) {
     <div><h3 className="font-black text-ink">Try it yourself</h3><p className="mt-1">{material.practice}</p></div>
     <div><h3 className="font-black text-ink">Verified provider materials</h3><p className="mt-1">Read these resources on the provider's website:</p><ul className="mt-2 space-y-2">{material.sources.map((source) => <li key={source.url}><a href={source.url} target="_blank" rel="noopener noreferrer" className="font-bold text-terra underline underline-offset-2">{source.label} ↗</a></li>)}</ul></div>
   </div>;
+}
+
+function StudyTask({ title, progress, done, href, action }: { title: string; progress: string; done: boolean; href: string; action: string }) {
+  return <div className="rounded-2xl border border-[#EAD6BC] bg-cream p-4"><span className={`inline-flex h-9 w-9 items-center justify-center rounded-full text-sm font-black ${done ? "bg-[#E7F0DF] text-[#54704B]" : "bg-peach text-terra"}`}>{done ? <PiCheckCircleDuotone className="text-xl" /> : "•"}</span><h3 className="mt-3 font-display text-lg font-black text-ink">{title}</h3><p className="mt-1 text-sm">{progress}</p><Link href={href} className="mt-3 inline-flex items-center gap-1 text-sm font-bold text-terra">{action} <PiArrowRightBold /></Link></div>;
 }
 
 function AddCourse({ close, save }: { close: () => void; save: (title: string, description: string) => Promise<void> }) {

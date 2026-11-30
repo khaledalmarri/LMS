@@ -16,6 +16,7 @@ import {
 import { summarize, type SummaryProgress } from "@/lib/assistant/summarize";
 import { CHAT_BUDGET, buildChat, referencedSections, type Turn } from "@/lib/assistant/chat";
 import { rangeLabel } from "@/lib/assistant/text";
+import { studyProgress } from "@/lib/assistant/study-progress";
 
 type Msg = {
   id: number;
@@ -126,6 +127,7 @@ export default function AssistantPanel({ open, onClose, studyRequest }: { open: 
   messagesRef.current = messages;
 
   const consumedRequest = useRef<string | null>(null);
+  const studyMeta = useRef<Pick<WorkspaceStudyRequest, "userId" | "workspaceId" | "documentId"> & { fileName: string } | null>(null);
   const ready = engine.phase === "ready";
 
   // Browser support and previously downloaded models.
@@ -231,6 +233,7 @@ export default function AssistantPanel({ open, onClose, studyRequest }: { open: 
       });
       stream.end();
       setSummary(result);
+      if (result && studyMeta.current?.fileName === target.name) void studyProgress.save(studyMeta.current, { summary: result }).catch(() => setAnnouncement("Summary ready, but this browser could not save it."));
       update(id, { text: result || "I couldn't write a summary for this file.", status: undefined, progress: undefined, streaming: false });
       setAnnouncement(`Summary of ${target.name} is ready.`);
     } catch (error) {
@@ -282,6 +285,7 @@ export default function AssistantPanel({ open, onClose, studyRequest }: { open: 
         return;
       }
       const next = keep(cards, true);
+      if (studyMeta.current?.fileName === target.name) void studyProgress.save(studyMeta.current, { deck: next, reviews: {} }).catch(() => setAnnouncement("Cards ready, but this browser could not save them."));
       update(id, {
         deck: next, status: undefined, progress: undefined, streaming: false,
         text: `I made **${plural(cards.length)}** from **${target.name}**. Flip each card, then mark it *Got it* or *Still learning*.`,
@@ -335,8 +339,9 @@ export default function AssistantPanel({ open, onClose, studyRequest }: { open: 
     setAnnouncement("Download cancelled.");
   };
 
-  const onFile = useCallback(async (file: File | undefined) => {
+  const onFile = useCallback(async (file: File | undefined, fromWorkspace = false) => {
     if (!file || busy || engine.phase === "unsupported") return;
+    if (!fromWorkspace) studyMeta.current = null;
     if (fileRef.current) fileRef.current.value = "";
     const intent = intentRef.current;
     intentRef.current = "summary";
@@ -375,7 +380,8 @@ export default function AssistantPanel({ open, onClose, studyRequest }: { open: 
       return;
     }
     intentRef.current = studyRequest.intent;
-    void onFile(studyRequest.file);
+    studyMeta.current = { userId: studyRequest.userId, workspaceId: studyRequest.workspaceId, documentId: studyRequest.documentId, fileName: studyRequest.file.name };
+    void onFile(studyRequest.file, true);
   }, [studyRequest, busy, engine.phase, onFile, add]);
 
   const ask = useCallback(async (raw: string) => {
@@ -433,6 +439,7 @@ export default function AssistantPanel({ open, onClose, studyRequest }: { open: 
   };
 
   const newChat = () => {
+    studyMeta.current = null;
     stop();
     setMessages([]);
     setDoc(null);
@@ -446,6 +453,7 @@ export default function AssistantPanel({ open, onClose, studyRequest }: { open: 
   };
 
   const removeDoc = () => {
+    studyMeta.current = null;
     setDoc(null);
     setSummary(null);
     setDeck(null);
@@ -667,7 +675,7 @@ export default function AssistantPanel({ open, onClose, studyRequest }: { open: 
         </div>
       )}
       <p className="sr-only" role="status" aria-live="polite">{announcement}</p>
-      {viewing && <FlashcardDeck deck={viewing} open={deckOpen} onOpenChange={setDeckOpen} />}
+      {viewing && <FlashcardDeck deck={viewing} open={deckOpen} onOpenChange={setDeckOpen} onMark={studyMeta.current ? (cardId, result) => { void studyProgress.mark(studyMeta.current!.userId, studyMeta.current!.documentId, cardId, result); } : undefined} onSource={doc ? (from, to) => { setDeckOpen(false); const excerpt = doc.sections.filter((section) => section.n >= from && section.n <= to).map((section) => section.text).join("\n\n"); add({ role: "assistant", kind: "notice", text: `**Source ${doc.unit} ${from}${to > from ? `–${to}` : ""} in ${doc.name}**\n\n${excerpt.slice(0, 3000) || "No readable text in this part of the file."}` }); } : undefined} />}
     </aside>
   );
 }

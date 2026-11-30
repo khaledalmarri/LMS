@@ -1,18 +1,21 @@
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { PiArrowRightBold, PiBooksDuotone, PiClockDuotone, PiFoldersDuotone, PiSparkleDuotone } from "react-icons/pi";
+import { PiArrowRightBold, PiBooksDuotone, PiCardsDuotone, PiFoldersDuotone, PiSparkleDuotone } from "react-icons/pi";
 import { AppShell, PrimaryLink } from "@/components/app/shell";
 import { useAuth } from "@/components/app/auth";
 import { ErrorState, LoadingState } from "@/components/app/states";
 import { appData, type Course, type Workspace } from "@/lib/app-data";
+import { dueCards, STUDY_CHANGED, studyProgress } from "@/lib/assistant/study-progress";
 
 export default function Dashboard() {
   const { session } = useAuth();
   const [courses, setCourses] = useState<Course[]>([]);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [due, setDue] = useState(0);
   const load = () => { setState("loading"); Promise.all([appData.courses(), appData.workspaces()]).then(([c, w]) => { setCourses(c); setWorkspaces(w); setState("ready"); }).catch(() => setState("error")); };
   useEffect(load, []);
+  useEffect(() => { if (!session) return; let mounted = true; const refresh = () => { void studyProgress.list(session.user.id).then((rows) => { if (mounted) setDue(rows.reduce((total, row) => total + dueCards(row).length, 0)); }).catch(() => {}); }; refresh(); window.addEventListener(STUDY_CHANGED, refresh); return () => { mounted = false; window.removeEventListener(STUDY_CHANGED, refresh); }; }, [session?.user.id]);
   const firstName = session?.user.user_metadata?.full_name?.split(" ")[0] || "there";
   return (
     <AppShell title={`Welcome, ${firstName}`} action={<PrimaryLink href="/app/workspaces?new=1">New workspace</PrimaryLink>}>
@@ -24,7 +27,7 @@ export default function Dashboard() {
         <section className="mt-7 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <Metric icon={<PiBooksDuotone />} label="Paths" value={courses.length} href="/app/paths" />
           <Metric icon={<PiFoldersDuotone />} label="Workspaces" value={workspaces.length} href="/app/workspaces" />
-          <Metric icon={<PiClockDuotone />} label="Recent spaces" value={Math.min(workspaces.length, 3)} href="/app/workspaces" />
+          <Metric icon={<PiCardsDuotone />} label="Review today" value={due} href="/app/review" />
           <Metric icon={<PiSparkleDuotone />} label="Ask Fenn" value="Ready" href="/app?ask=fenn" />
         </section>
         <section className="mt-9 grid gap-7 xl:grid-cols-2">
