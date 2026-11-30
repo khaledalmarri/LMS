@@ -1,3 +1,4 @@
+import type { WorkspaceStudyRequest } from "@/lib/assistant/workspace-study";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type FormEvent, type KeyboardEvent, type RefObject } from "react";
 import {
   PiArrowCounterClockwiseBold, PiCardsBold, PiCheckBold, PiCopyBold, PiFilePdfDuotone, PiLockKeyDuotone, PiPaperclipBold,
@@ -21,7 +22,7 @@ type Msg = {
   role: "user" | "assistant";
   text: string;
   kind?: "file" | "summary" | "cards" | "notice" | "error";
-  file?: { name: string; kind: "pdf" | "pptx"; meta?: string };
+  file?: { name: string; kind: StudyDoc["kind"]; meta?: string };
   /** Flash cards made in this reply. */
   deck?: Deck;
   /** Muted line above the reply, e.g. pages that were skipped. */
@@ -58,7 +59,7 @@ function docNote(doc: StudyDoc): string | undefined {
   if (doc.stoppedAt) parts.push(`This file is long, so I read up to ${unit} ${doc.stoppedAt} of ${doc.total}.`);
   if (doc.empty.length) {
     const list = doc.empty.length > 6 ? `${doc.empty.slice(0, 6).join(", ")} and ${doc.empty.length - 6} more` : doc.empty.join(", ");
-    parts.push(`${unit === "page" ? "Pages" : "Slides"} with no text were skipped: ${list}.`);
+    parts.push(`${unit === "page" ? "Pages" : unit === "slide" ? "Slides" : "Sections"} with no text were skipped: ${list}.`);
   }
   return parts.join(" ") || undefined;
 }
@@ -91,7 +92,7 @@ function engineMessage(error: EngineError): string {
   }
 }
 
-export default function AssistantPanel({ open, onClose }: { open: boolean; onClose: () => void }) {
+export default function AssistantPanel({ open, onClose, studyRequest }: { open: boolean; onClose: () => void; studyRequest?: WorkspaceStudyRequest | null }) {
   const [gpu, setGpu] = useState<GpuSupport | null>(null);
   const [choice, setChoice] = useState<ModelChoice>(defaultChoice);
   const [cached, setCached] = useState<Record<ModelChoice, boolean>>({ standard: false, lite: false });
@@ -124,6 +125,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
 
+  const consumedRequest = useRef<string | null>(null);
   const ready = engine.phase === "ready";
 
   // Browser support and previously downloaded models.
@@ -340,7 +342,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
     intentRef.current = "summary";
     const kind = fileKind(file);
     setBusy("reading");
-    const fileMsg = add({ role: "user", kind: "file", text: "", file: { name: file.name, kind: kind === "pptx" ? "pptx" : "pdf" } });
+    const fileMsg = add({ role: "user", kind: "file", text: "", file: { name: file.name, kind: kind === "docx" || kind === "text" || kind === "pptx" ? kind : "pdf" } });
     const replyId = add({ role: "assistant", text: "", streaming: true, status: kind === "pptx" ? "Reading your slides…" : "Reading your file…" });
     try {
       const result = await readDocument(file);
@@ -364,6 +366,17 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
       setBusy(false);
     }
   }, [busy, engine.phase, add, update, runSummary, runCards]);
+
+  useEffect(() => {
+    if (!studyRequest || consumedRequest.current === studyRequest.id || busy || engine.phase === "checking" || engine.phase === "loading") return;
+    consumedRequest.current = studyRequest.id;
+    if (engine.phase === "unsupported") {
+      add({ role: "assistant", kind: "error", text: "Your file is saved in the workspace, but this browser cannot run Fenn. Try a supported WebGPU browser on a compatible computer." });
+      return;
+    }
+    intentRef.current = studyRequest.intent;
+    void onFile(studyRequest.file);
+  }, [studyRequest, busy, engine.phase, onFile, add]);
 
   const ask = useCallback(async (raw: string) => {
     const question = raw.trim();
@@ -531,7 +544,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
 
         {ready && !hasChat && (
           <div className="fenn-msg fenn-msg-bot" data-testid="text-assistant-welcome">
-            <p className="m-0">Hi, I'm Fenn! Attach a <strong className="text-ink">PDF or PowerPoint</strong> with the paperclip and I'll summarize it or turn it into flash cards, or ask me anything about SkillX.</p>
+            <p className="m-0">Hi, I'm Fenn! Attach a <strong className="text-ink">PDF, Word (.docx), PowerPoint or text file</strong> with the paperclip and I'll summarize it or turn it into flash cards, or ask me anything about SkillX.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {STARTERS.map((s) => (
                 <button key={s} type="button" className="sx-chip !px-3 !py-1.5 text-[15px]" onClick={() => void ask(s)} disabled={!!busy}>{s}</button>
@@ -616,7 +629,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
           </div>
         )}
         <div className="flex items-end gap-2">
-          <button type="button" className="fenn-icon-btn mb-0.5" onClick={() => pickFile("summary")} disabled={!canAttach} aria-label="Attach a PDF or PowerPoint file" title="Attach a PDF or PowerPoint" data-testid="button-assistant-attach">
+          <button type="button" className="fenn-icon-btn mb-0.5" onClick={() => pickFile("summary")} disabled={!canAttach} aria-label="Attach a PDF, Word (.docx), PowerPoint or text file" title="Attach a PDF, Word (.docx), PowerPoint or text file" data-testid="button-assistant-attach">
             <PiPaperclipBold className="h-5 w-5" aria-hidden="true" />
           </button>
           <input ref={fileRef} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void onFile(e.target.files?.[0])} data-testid="input-assistant-file" />
@@ -630,7 +643,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
             onKeyDown={onKeyDown}
             disabled={!ready}
             maxLength={2000}
-            placeholder={ready ? (doc ? `Ask about ${doc.unit === "page" ? "this file" : "these slides"}…` : "Ask Fenn anything…") : engine.phase === "unsupported" ? "Not available in this browser" : "Start Fenn to chat"}
+            placeholder={ready ? (doc ? `Ask about ${doc.unit === "slide" ? "these slides" : "this file"}…` : "Ask Fenn anything…") : engine.phase === "unsupported" ? "Not available in this browser" : "Start Fenn to chat"}
             className="fenn-input"
             data-testid="input-assistant-message"
           />
@@ -650,7 +663,7 @@ export default function AssistantPanel({ open, onClose }: { open: boolean; onClo
       {dragging && (
         <div className="fenn-drop" aria-hidden="true">
           <PiUploadSimpleBold className="h-10 w-10" />
-          <p className="m-0 font-display text-lg font-extrabold">Drop a PDF or PowerPoint</p>
+          <p className="m-0 font-display text-lg font-extrabold">Drop a PDF, Word (.docx), PowerPoint or text file</p>
         </div>
       )}
       <p className="sr-only" role="status" aria-live="polite">{announcement}</p>
@@ -708,7 +721,7 @@ function SetupCard({ engine, gpu, choice, setChoice, cached, onStart, onCancel, 
   return (
     <div className="fenn-setup" data-testid="assistant-setup">
       <p className="m-0 font-display text-lg font-extrabold text-ink">Hi, I'm Fenn!</p>
-      <p className="m-0 mt-1">I can summarize a <strong className="text-ink">PDF or PowerPoint</strong> you attach, turn it into flash cards, answer questions about it, and tell you about SkillX.</p>
+      <p className="m-0 mt-1">I can summarize a <strong className="text-ink">PDF, Word (.docx), PowerPoint or text file</strong> you attach, turn it into flash cards, answer questions about it, and tell you about SkillX.</p>
       <p className="m-0 mt-3 flex gap-2 rounded-xl bg-cream px-3 py-2 text-[15px]">
         <PiLockKeyDuotone className="mt-0.5 h-5 w-5 shrink-0 text-terra" aria-hidden="true" />
         <span>I run entirely in your browser. Your files and messages never leave this device.</span>

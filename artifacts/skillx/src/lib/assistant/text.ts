@@ -51,11 +51,11 @@ export function clipTokens(text: string, maxTokens: number) {
   return `${(space > lo * 0.6 ? cut.slice(0, space) : cut).trimEnd()}…`;
 }
 
-export const sectionLabel = (doc: Pick<StudyDoc, "unit">, n: number) => `${doc.unit === "page" ? "Page" : "Slide"} ${n}`;
-export const citation = (doc: Pick<StudyDoc, "unit">, n: number) => (doc.unit === "page" ? `(p. ${n})` : `(slide ${n})`);
+export const sectionLabel = (doc: Pick<StudyDoc, "unit">, n: number) => `${doc.unit === "page" ? "Page" : doc.unit === "slide" ? "Slide" : "Section"} ${n}`;
+export const citation = (doc: Pick<StudyDoc, "unit">, n: number) => (doc.unit === "page" ? `(p. ${n})` : `(${doc.unit} ${n})`);
 
 export function rangeLabel(doc: Pick<StudyDoc, "unit">, from: number, to: number) {
-  const unit = doc.unit === "page" ? "page" : "slide";
+  const unit = doc.unit;
   return from === to ? `${unit} ${from}` : `${unit}s ${from}–${to}`;
 }
 

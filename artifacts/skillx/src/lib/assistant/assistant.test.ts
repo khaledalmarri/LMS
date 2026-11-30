@@ -41,6 +41,14 @@ function fakeModel(calls: Call[], failContextOn?: number) {
 }
 
 const tests: [string, () => unknown][] = [
+  ["Word sections are retrieved and cited without inventing page numbers", async () => {
+    const doc: StudyDoc = { ...makeDoc("page", 3, 300, EN), kind: "docx", unit: "section", name: "notes.docx" };
+    assert.deepEqual(referencedSections("Explain section 2", doc), [2]);
+    const calls: Call[] = [];
+    await summarize(doc, { generate: fakeModel(calls), signal: new AbortController().signal, onProgress: () => {}, onDelta: () => {} });
+    assert.match(calls[0].messages[1].content, /\(section 1\)/);
+    assert.match(buildChat({ question: "Explain section 2", history: [], doc, summary: null })[0].content, /section/);
+  }],
   ["clipTokens and splitText stay within budget", () => {
     const long = EN.repeat(200);
     assert.ok(estimateTokens(clipTokens(long, 500)) <= 501);

@@ -1,10 +1,10 @@
-import { rest, uploadWorkspaceFile, type SkillXUser } from "./supabase";
+import { rest, uploadWorkspaceFile, downloadWorkspaceFile, type SkillXUser } from "./supabase";
 
 export type Course = { id: string; owner_id: string; title: string; description: string; color: string; exam_name: string | null; exam_url: string | null; created_at: string };
 export type PathStep = { id: string; owner_id: string; path_id: string; position: number; title: string; description: string; completed_at: string | null };
 export type Workspace = { id: string; owner_id: string; course_id: string | null; title: string; description: string; created_at: string };
 export type Folder = { id: string; owner_id: string; workspace_id: string; name: string; created_at: string };
-export type DocumentRow = { id: string; workspace_id: string; folder_id: string | null; name: string; mime_type: string; size_bytes: number; created_at: string };
+export type DocumentRow = { id: string; workspace_id: string; folder_id: string | null; name: string; storage_path: string; mime_type: string; size_bytes: number; created_at: string };
 export type Profile = { id: string; display_name: string; learning_goal: string; created_at: string };
 
 const select = <T>(table: string, query = "") => rest<T[]>(`${table}?select=*${query ? `&${query}` : ""}`);
@@ -32,13 +32,18 @@ export const appData = {
     method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ workspace_id: workspaceId, name }),
   }).then((rows) => rows[0]),
   documents: (workspaceId: string) => select<DocumentRow>("documents", `workspace_id=eq.${encodeURIComponent(workspaceId)}&order=created_at.desc`),
+  download: (doc: DocumentRow) => downloadWorkspaceFile(doc.storage_path, doc.name, doc.mime_type),
   upload: async (user: SkillXUser, workspaceId: string, folderId: string | null, file: File) => {
+    const mimeTypes: Record<string, string> = { pdf: "application/pdf", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", txt: "text/plain", md: "text/markdown" };
+    const mimeType = mimeTypes[file.name.split(".").pop()?.toLowerCase() || ""];
+    if (!mimeType || !file.size || file.size > 52428800) throw new Error("Choose a supported file between 1 byte and 50 MB.");
+    const normalizedFile = new File([file], file.name, { type: mimeType });
     const safe = file.name.replace(/[^a-zA-Z0-9._-]+/g, "-").slice(-120);
     const storagePath = `${user.id}/${workspaceId}/${crypto.randomUUID()}-${safe}`;
-    await uploadWorkspaceFile(storagePath, file);
+    await uploadWorkspaceFile(storagePath, normalizedFile);
     return rest<DocumentRow[]>("documents", {
       method: "POST", headers: { Prefer: "return=representation" },
-      body: JSON.stringify({ workspace_id: workspaceId, folder_id: folderId, name: file.name, storage_path: storagePath, mime_type: file.type, size_bytes: file.size }),
+      body: JSON.stringify({ workspace_id: workspaceId, folder_id: folderId, name: file.name, storage_path: storagePath, mime_type: mimeType, size_bytes: file.size }),
     }).then((rows) => rows[0]);
   },
   profile: async () => (await select<Profile>("profiles", "limit=1"))[0],

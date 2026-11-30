@@ -1,3 +1,4 @@
+import { WORKSPACE_STUDY_EVENT, type WorkspaceStudyRequest } from "@/lib/assistant/workspace-study";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { PiChatCircleDotsFill } from "react-icons/pi";
@@ -14,10 +15,20 @@ const loadPanel = () => import("./panel");
 export function AssistantLauncher() {
   const [location] = useLocation();
   const search = useSearch();
+  const [studyRequest, setStudyRequest] = useState<WorkspaceStudyRequest | null>(null);
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const receive = (event: Event) => {
+      setStudyRequest((event as CustomEvent<WorkspaceStudyRequest>).detail);
+      setMounted(true);
+      setOpen(true);
+    };
+    window.addEventListener(WORKSPACE_STUDY_EVENT, receive);
+    return () => window.removeEventListener(WORKSPACE_STUDY_EVENT, receive);
+  }, []);
   // A new lazy() per attempt, so "Try again" can refetch a chunk that failed to load.
   const AssistantPanel = useMemo(() => lazy(loadPanel), [attempt]);
   const close = useCallback(() => {
@@ -76,7 +87,7 @@ export function AssistantLauncher() {
       {mounted && (
         <ErrorBoundary FallbackComponent={LoadFailed} resetKey={attempt}>
           <Suspense fallback={null}>
-            <AssistantPanel open={open} onClose={close} />
+            <AssistantPanel open={open} onClose={close} studyRequest={studyRequest} />
           </Suspense>
         </ErrorBoundary>
       )}

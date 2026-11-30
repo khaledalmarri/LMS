@@ -36,7 +36,7 @@ export function terms(text: string): string[] {
 
 /** "page 4", "p. 4", "pp. 3-5", "slide 2", "slides 2 and 6" → section numbers mentioned. */
 export function referencedSections(question: string, doc: Pick<StudyDoc, "unit">): number[] {
-  const unit = doc.unit === "page" ? "(?:pages?|pp?\\.)" : "(?:slides?)";
+  const unit = doc.unit === "page" ? "(?:pages?|pp?\\.)" : doc.unit === "slide" ? "(?:slides?)" : "(?:sections?)";
   const found = new Set<number>();
   const re = new RegExp(`(?<![\\p{L}\\p{N}])${unit}\\s*(\\d{1,4})((?:\\s*(?:-|–|to|and|,|&)\\s*\\d{1,4})*)`, "giu");
   for (const match of question.matchAll(re)) {
@@ -131,7 +131,7 @@ export function buildChat(input: { question: string; history: Turn[]; doc: Study
   if (doc) {
     const unit = doc.unit;
     system += `\n\nThe user attached "${doc.name}" (${doc.total} ${unit}${doc.total === 1 ? "" : "s"}). ` +
-      `Answer questions about it from the summary and excerpts provided. Cite ${unit}s like ${unit === "page" ? "(p. 4)" : "(slide 4)"}. ` +
+      `Answer questions about it from the summary and excerpts provided. Cite ${unit}s like ${unit === "page" ? "(p. 4)" : `(${unit} 4)`}. ` +
       `If they do not contain the answer, say so rather than guessing.`;
     if (summary) system += `\n\nSummary of the document:\n${clipTokens(summary, Math.floor(CHAT_BUDGET.summary * k))}`;
   }

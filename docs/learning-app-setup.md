@@ -26,6 +26,16 @@ All course, workspace, folder and document tables use Row Level Security. Each q
 
 Ask Fenn attachments are processed on the device. Files explicitly uploaded in an authenticated workspace are stored in Supabase; the on-device privacy claim applies to Ask Fenn, not workspace uploads.
 
+## Workspace study and Word uploads
+
+Run `supabase/migrations/20261130_workspace_word.sql` to add the Word DOCX MIME type to the existing private bucket. Existing PDF/PPTX/text uploads keep their current behavior; the migration does not change ownership policies. New databases using the updated learning-workspace migration already include DOCX.
+
+Each saved file has **Summarize** and **Make flashcards** actions. The browser retrieves it with the signed-in user's token and passes it to the existing on-device Fenn pipeline. The first use requires starting/downloading the model on a WebGPU-compatible device. Generated study content is kept in memory; copy it before closing the tab. No file text is sent to an external AI provider.
+
+Supported: text-based PDF, DOCX, PPTX, TXT and Markdown, up to 50 MB in workspaces. Legacy DOC/PPT must be saved as DOCX/PPTX or exported as PDF. Scanned images need selectable text; Word references are numbered text sections rather than invented page numbers. DOCX extraction includes the main document paragraphs and tables, not images, headers, or embedded objects.
+
+Added practice paths: AI Foundations, Web Developer, Cybersecurity Foundations, and Exam Revision. They have ordered learning steps and do not claim to award a certification.
+
 ## Release verification
 
 Before promoting the role-path preview, sign in with a test account, create a path, complete its first course, and reload to verify persistence. Check that later courses cannot be completed out of order. In a second test account, verify that the first account's paths and workspace files are inaccessible. Confirm the production deployment uses the intended Git commit before sharing it.
